@@ -1,0 +1,153 @@
+<%
+/* v, u, mulai, selesai, biaya, alasan */
+const butuh = v.jenis_kendaraan === 'mobil' ? 'A' : 'C';
+const simOk = sim_cocok(u.jenis_sim, v.jenis_kendaraan);
+const simBerlaku = strtotime(u.masa_berlaku_sim + ' 23:59:59') >= strtotime(selesai);
+const kyc = u.status_akun === 'aktif';
+-%>
+<div class="wrap py-6 md:py-8">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+    <div class="flex items-center gap-2 flex-wrap text-label-md">
+      <a href="<%- url('kendaraan', { id: v.id_kendaraan, mulai: dt_input(mulai), selesai: dt_input(selesai) }) %>" class="flex items-center gap-1 text-primary hover:underline"><%- icon('arrow_back', 'text-[18px]') %> Kembali ke Detail Armada</a>
+      <span class="text-gray-300">/</span>
+      <span class="text-on-surface-variant font-normal">Tahap 2 dari 3: Verifikasi Dokumen &amp; Konfirmasi Biaya</span>
+    </div>
+    <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-high text-primary text-label-sm w-fit"><%- icon('verified_user', 'text-[16px] text-secondary') %> Data dokumen tersimpan privat</span>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-7 flex flex-col gap-6">
+      <div class="rounded-xl bg-blue-50 p-4 md:p-5 shadow-card relative overflow-hidden">
+        <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-primary/10 rounded-full blur-xl pointer-events-none"></div>
+        <div class="flex items-start gap-3 relative">
+          <span class="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shrink-0 shadow-sm"><%- icon('shield_lock') %></span>
+          <div>
+            <p class="flex items-center gap-2 text-label-md text-primary font-bold">Kebijakan Keamanan &amp; Regulasi Lalu Lintas <span class="px-2 py-0.5 rounded-full bg-white text-[10px] uppercase">Wajib</span></p>
+            <p class="text-body-sm text-on-surface-variant mt-1">Unit <%= v.jenis_kendaraan %> hanya boleh dikemudikan pemegang <b>SIM <%- butuh %></b> yang masih berlaku hingga akhir masa sewa. <%- v.jenis_kendaraan === 'mobil' ? 'Untuk sewa mobil, <b>KTP atau KTM (bagi mahasiswa) asli ditahan</b> pihak rental selama masa sewa; tunjukkan juga SIM asli saat serah terima kunci.' : 'Tunjukkan KTP &amp; SIM asli saat serah terima kunci.' %></p>
+          </div>
+        </div>
+      </div>
+
+      <section class="card p-5 md:p-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick"></span> Data Profil Penyewa Terdaftar</h2>
+          <%- kyc ? '<span class="badge badge-ok">' + icon('verified', 'text-[14px]') + ' Terverifikasi KYC</span>' : status_badge(u.status_akun) %>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface p-4 rounded-xl">
+          <div><p class="text-label-sm text-gray-400">Nama Lengkap Sesuai Identitas</p><p class="text-title-md mt-0.5"><%= u.nama_lengkap %></p></div>
+          <div><p class="text-label-sm text-gray-400">Nomor Telepon Seluler</p><p class="text-label-md mt-1 flex items-center gap-1.5"><%- icon('phone_iphone', 'text-[16px] text-gray-400') %><%= u.no_telepon %></p></div>
+          <div class="min-w-0"><p class="text-label-sm text-gray-400">Alamat Email Terdaftar</p><p class="text-label-md mt-1 flex items-center gap-1.5 break-all"><%- icon('mail', 'text-[16px] text-gray-400') %><%= u.email %></p></div>
+          <div><p class="text-label-sm text-gray-400">Nomor Induk Kependudukan (NIK)</p><p class="text-label-md mt-1 tracking-wider flex items-center gap-2"><%= mask_nik(u.nik) %> <% if (kyc) { %><span class="text-secondary text-label-sm flex items-center gap-0.5"><%- icon('check_circle', 'text-[14px]') %> Valid</span><% } %></p></div>
+        </div>
+      </section>
+
+      <section class="card p-5 md:p-6 flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick bg-primary-container"></span> Verifikasi Lisensi Mengemudi (SIM)</h2>
+          <span class="badge <%= simOk && simBerlaku ? 'badge-ok' : 'badge-bad' %>"><%= simOk && simBerlaku ? 'SIM Sesuai Unit' : 'SIM Tidak Sesuai' %></span>
+        </div>
+        <div>
+          <p class="label">Kategori lisensi yang dibutuhkan unit ini</p>
+          <div class="grid grid-cols-2 gap-3">
+            <% for (const [k, ic, lb, ds] of [['A', 'directions_car', 'SIM A (Mobil)', 'Armada roda empat'], ['C', 'two_wheeler', 'SIM C (Motor)', 'Armada roda dua']]) { const aktif = k === butuh; %>
+              <div class="flex items-center justify-between p-4 rounded-xl <%= aktif ? 'bg-surface-container-high ring-1 ring-primary-container/30' : 'bg-surface opacity-60' %>">
+                <div class="flex items-center gap-3">
+                  <span class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 <%= aktif ? 'bg-primary text-white' : 'bg-surface-variant text-on-surface-variant' %>"><%- icon(ic, 'text-[18px]') %></span>
+                  <span><span class="block text-label-md"><%- lb %></span><span class="block text-[11px] text-gray-400"><%- ds %></span></span>
+                </div>
+                <span class="w-4 h-4 rounded-full border-2 <%= aktif ? 'border-primary bg-primary shadow-[inset_0_0_0_3px_#fff]' : 'border-gray-300' %>" aria-hidden="true"></span>
+              </div>
+            <% } %>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <p class="label">Nomor Registrasi SIM (<%= label_sim(u.jenis_sim) %>)</p>
+            <div class="h-11 px-3 rounded-lg bg-surface flex items-center gap-2"><%- icon('badge', 'text-gray-300 text-[18px]') %><span class="flex-1 text-label-md"><%= u.no_sim %></span><%- icon(simOk ? 'check_circle' : 'cancel', (simOk ? 'text-secondary' : 'text-red') + ' text-[18px]') %></div>
+          </div>
+          <div>
+            <p class="label">Masa Berlaku SIM</p>
+            <div class="h-11 px-3 rounded-lg bg-surface flex items-center gap-2"><%- icon('calendar_month', 'text-gray-300 text-[18px]') %><span class="flex-1 text-label-md <%= simBerlaku ? 'text-secondary' : 'text-red' %>"><%= tgl_panjang(u.masa_berlaku_sim) %> — <%= simBerlaku ? 'Aktif' : 'Habis sebelum sewa selesai' %></span></div>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-2"><p class="label !mb-0">Arsip Foto Dokumen Terlampir</p><a href="<%- url('profil') %>#dokumen" class="text-[12px] text-primary hover:underline">Perbarui Dokumen</a></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <% for (const [k, cap, tag] of [['foto_ktp', 'e-KTP ' + u.nama_lengkap, 'KTP Elektronik'], ['foto_sim', label_sim(u.jenis_sim), 'SIM Aktif']]) { %>
+              <a href="<%= file_url(u[k]) %>" target="_blank" rel="noopener" class="rounded-xl bg-surface p-2 flex flex-col gap-2 shadow-sm group">
+                <span class="relative block h-36 rounded-lg overflow-hidden bg-surface-container-high">
+                  <% if (u[k]) { %><img src="<%= file_url(u[k]) %>" alt="Foto <%= tag %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"><% } %>
+                  <span class="absolute inset-0 bg-gradient-to-t from-dark-600/70 via-transparent to-transparent flex items-end p-2.5 text-[11px] text-white font-semibold gap-1"><%- icon('visibility', 'text-[14px]') %> <%- tag %></span>
+                </span>
+                <span class="flex items-center justify-between px-1 text-label-sm"><span class="font-semibold truncate"><%= cap %></span><%- kyc ? '<span class="px-2 py-0.5 rounded-full bg-green-50 text-secondary text-[10px] font-bold">Terverifikasi</span>' : '<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-tertiary text-[10px] font-bold">Diperiksa</span>' %></span>
+              </a>
+            <% } %>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="lg:col-span-5 lg:sticky lg:top-28 flex flex-col gap-4">
+      <form method="post" action="<%- url('reservasi/buat') %>" class="card shadow-float p-5 md:p-6 flex flex-col gap-4">
+        <%- csrf_field() %>
+        <input type="hidden" name="id_kendaraan" value="<%= intval(v.id_kendaraan) %>">
+        <input type="hidden" name="mulai" value="<%= dt_input(mulai) %>">
+        <input type="hidden" name="selesai" value="<%= dt_input(selesai) %>">
+        <div class="bg-surface p-3 rounded-xl flex flex-col gap-3">
+          <div class="flex gap-3 items-center">
+            <div class="relative w-28 h-20 rounded-lg overflow-hidden bg-surface-container shrink-0"><img src="<%= foto_kendaraan(v.foto_kendaraan) %>" alt="" class="w-full h-full object-cover"><span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-dark-600/80 text-white text-[9px] uppercase tracking-wider"><%= String(v.nama_kategori).split(' ')[0] %></span></div>
+            <div class="min-w-0">
+              <p class="text-[11px] text-secondary flex items-center gap-1"><%- icon('local_gas_station', 'text-[14px]') %> <%= label_bbm(v.bahan_bakar) %> • <%= label_transmisi(v.transmisi) %></p>
+              <h3 class="text-title-md font-bold truncate"><%= nama_kendaraan(v) %></h3>
+              <p class="flex items-center gap-2 mt-1"><span class="px-2 py-0.5 rounded bg-surface-container font-mono text-[11px] font-bold text-gray-400"><%= v.plat_nomor %></span><span class="text-[11px] text-gray-400">Tahun <%= intval(v.tahun) %></span></p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-[11px] text-on-surface-variant">
+            <span class="flex items-center gap-1"><%- icon('airline_seat_recline_normal', 'text-[16px] text-primary') %><%= intval(v.kapasitas_penumpang) %> Kursi</span>
+            <span class="flex items-center gap-1"><%- icon('verified_user', 'text-[16px] text-secondary') %>STNK aktif</span>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/60 p-4 rounded-xl flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-label-sm text-primary font-bold flex items-center gap-1"><%- icon('schedule', 'text-[16px]') %> Jadwal Waktu Pengambilan</span>
+            <% if (biaya.jam !== undefined) { %><span class="px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold">Total: <%= biaya.jam %> Jam (<%= durasi(biaya.jam) %>)</span><% } %>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-lg bg-white"><p class="text-[11px] text-gray-400 uppercase">Mulai Sewa</p><p class="text-label-md font-bold"><%= tgl(mulai, false) %></p><p class="text-[12px] text-primary"><%= jam(mulai) %></p></div>
+            <div class="p-2.5 rounded-lg bg-white"><p class="text-[11px] text-gray-400 uppercase">Selesai Sewa</p><p class="text-label-md font-bold"><%= tgl(selesai, false) %></p><p class="text-[12px] text-primary"><%= jam(selesai) %></p></div>
+          </div>
+        </div>
+
+        <% if (biaya.jam !== undefined) { %>
+        <div class="flex flex-col gap-2.5">
+          <p class="text-label-md font-bold">Rincian Kalkulasi Transaksi <span class="text-[11px] text-gray-400 font-normal">(hitungBiayaSewa)</span></p>
+          <% if (biaya.hari_penuh) { %><div class="kv"><span><%= biaya.hari_penuh %> × paket 24 jam <span class="text-[11px] text-gray-400">(<%= rupiah(biaya.paket_harian) %>)</span></span><span><%= rupiah(biaya.biaya_hari) %></span></div><% } %>
+          <% if (biaya.sisa_jam) { %><div class="kv"><span><%= biaya.sisa_jam %> jam × <%= rupiah(biaya.tarif) %><%- biaya.sisa_jam * biaya.tarif > biaya.paket_harian ? ' <span class="text-[11px] text-gray-400">(maks. 1 paket)</span>' : '' %></span><span><%= rupiah(biaya.biaya_sisa) %></span></div><% } %>
+          <% if (biaya.diskon) { %><div class="kv"><span class="!text-secondary flex items-center gap-1"><%- icon('sell', 'text-[16px]') %> Diskon Long-Trip (<%= biaya.diskon_persen %>%)</span><span class="!text-secondary">-<%= rupiah(biaya.diskon) %></span></div><% } %>
+          <div class="kv pt-2 border-t border-gray-100"><span class="!text-on-surface">Subtotal Tarif Sewa Bersih</span><span><%= rupiah(biaya.biaya_sewa) %></span></div>
+          <div class="p-4 rounded-xl bg-surface flex items-center justify-between gap-2">
+            <span><span class="block text-[11px] text-gray-400 uppercase font-semibold">Total Pembayaran</span><span class="block text-[11px] text-secondary">Biaya sewa unit</span></span>
+            <span class="text-headline-md text-primary font-bold"><%= rupiah(biaya.total) %></span>
+          </div>
+        </div>
+        <% } %>
+
+        <% if (alasan) { %>
+          <div class="flash flash-error !shadow-none"><%- icon('error') %><p class="text-label-sm"><%= alasan %></p></div>
+        <% } else { %>
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input type="checkbox" name="setuju" value="1" class="mt-1 w-4 h-4 accent-primary-container" required>
+            <span class="text-body-sm text-on-surface-variant">Saya menyetujui <a href="<%- url('bantuan') %>#denda" target="_blank" class="text-primary font-semibold hover:underline">ketentuan denda &amp; kerusakan</a>, dan regulasi SIM A/C Rentify.</span>
+          </label>
+        <% } %>
+        <button class="btn-primary btn-lg w-full"<%- alasan ? ' disabled' : '' %>>Lanjut ke Pembayaran <%- icon('arrow_forward') %></button>
+        <p class="flex items-center justify-center gap-3 text-[11px] text-gray-400"><span class="flex items-center gap-1"><%- icon('lock', 'text-[14px] text-secondary') %> Batas bayar <%= intval(config('aturan.batas_bayar_menit')) %> menit</span><span>•</span><span class="flex items-center gap-1"><%- icon('bolt', 'text-[14px] text-secondary') %> Jadwal dikunci untuk Anda</span></p>
+      </form>
+      <div class="rounded-xl bg-surface p-4 flex items-center gap-3">
+        <span class="w-10 h-10 rounded-full bg-green-50 text-secondary flex items-center justify-center shrink-0"><%- icon('support_agent') %></span>
+        <span><span class="block text-label-md">Butuh bantuan sebelum memesan?</span><span class="block text-label-sm text-gray-400">Hubungi CS di <%= config('perusahaan.telepon_darurat') %> — siaga 24 jam.</span></span>
+      </div>
+    </aside>
+  </div>
+</div>

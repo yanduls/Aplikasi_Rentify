@@ -1,0 +1,61 @@
+<%
+/* status, rows, hitung */
+const tabs = [['menunggu_verifikasi', 'Perlu Verifikasi'], ['menunggu_pembayaran', 'Belum Dibayar'], ['terverifikasi', 'Terverifikasi'], ['ditolak', 'Ditolak'], ['semua', 'Semua']];
+const totalSemua = Object.values(hitung).reduce((a, b) => a + b, 0);
+-%>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Verifikasi Pembayaran', sub: 'Pembayaran.verifikasiPembayaran() — cocokkan dana masuk / bukti transfer, lalu konfirmasi reservasi.' }) %>
+  <nav class="flex gap-2 overflow-x-auto pb-1">
+    <% for (const [k, lb] of tabs) { const n = k === 'semua' ? totalSemua : intval(hitung[k] ?? 0); %>
+      <a href="<%- url('admin/pembayaran', { status: k }) %>" class="chip shrink-0 h-10 px-4 <%= status === k ? 'is-active' : 'bg-white shadow-card' %>"><%- lb %> <span class="text-[11px] px-1.5 rounded-full <%= status === k ? 'bg-primary-container text-white' : 'bg-surface-container' %>"><%= n %></span></a>
+    <% } %>
+  </nav>
+  <% if (!rows.length) { %>
+    <div class="card p-10 text-center"><div class="w-14 h-14 mx-auto rounded-full bg-green-50 text-secondary flex items-center justify-center mb-3"><%- icon('task_alt', 'text-[28px]') %></div><p class="text-title-md font-bold">Tidak ada pembayaran di daftar ini</p></div>
+  <% } else { %>
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <% for (const p of rows) { %>
+      <article class="card p-5 flex flex-col gap-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <a href="<%- url('admin/transaksi/detail', { id: p.id_reservasi }) %>" class="text-label-sm text-primary font-bold hover:underline">#<%= p.kode_reservasi %></a>
+            <h2 class="text-title-md font-bold truncate"><%= p.nama_lengkap %></h2>
+            <p class="text-label-sm text-on-surface-variant"><%= nama_kendaraan(p) %> • <%= p.plat_nomor %></p>
+          </div>
+          <div class="text-right shrink-0"><p class="text-headline-md text-primary font-bold"><%= rupiah(p.jumlah_pembayaran) %></p><%- status_badge(p.status_pembayaran) %></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="tile"><p class="text-[11px] text-gray-400">Jenis</p><p class="text-label-md"><%- p.jenis_pembayaran === 'denda' ? 'Denda' : 'Sewa' %></p></div>
+          <div class="tile"><p class="text-[11px] text-gray-400">Metode</p><p class="text-label-md"><%= label_metode(p.metode_pembayaran) %></p></div>
+          <div class="tile"><p class="text-[11px] text-gray-400">Dikirim</p><p class="text-label-md"><%= p.tgl_pembayaran ? date('d/m H:i', strtotime(p.tgl_pembayaran)) : '—' %></p></div>
+          <div class="tile"><p class="text-[11px] text-gray-400">Akun</p><p class="text-label-md"><%- p.status_akun === 'aktif' ? '<span class="text-secondary">Terverifikasi</span>' : '<a class="text-tertiary hover:underline" href="' + url('admin/pengguna/detail', { id: p.id_user }) + '">' + e(status_label(p.status_akun)) + '</a>' %></p></div>
+        </div>
+        <% if (p.jenis_pembayaran === 'sewa_deposit') { %>
+          <p class="text-label-sm text-on-surface-variant">Rincian: sewa <%= rupiah(p.biaya_sewa) %> • Jadwal <%= date('d/m H:i', strtotime(p.tanggal_mulai)) %></p>
+        <% } %>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-gray-100">
+          <% if (p.bukti_pembayaran) { %>
+            <a href="<%= file_url(p.bukti_pembayaran) %>" target="_blank" class="flex items-center gap-2 text-label-md text-primary hover:underline"><%- icon('image', 'text-[18px]') %> Lihat bukti transfer</a>
+          <% } else { %>
+            <span class="text-label-sm text-gray-400 flex items-center gap-1"><%- icon('info', 'text-[16px]') %> <%- p.metode_pembayaran ? 'Tanpa bukti — cek mutasi ' + e(label_metode(p.metode_pembayaran)) : 'Belum dibayar' %></span>
+          <% } %>
+          <% if (p.status_pembayaran === 'menunggu_verifikasi') { %>
+            <div class="flex gap-2">
+              <form method="post" action="<%- url('admin/pembayaran/tolak') %>" data-confirm="Tolak pembayaran #<%= p.kode_reservasi %>? Penyewa diminta membayar/mengunggah ulang.">
+                <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(p.id_pembayaran) %>"><input type="hidden" name="kembali" value="<%= status %>">
+                <button class="btn-danger btn-sm"><%- icon('close', 'text-[16px]') %> Tolak</button>
+              </form>
+              <form method="post" action="<%- url('admin/pembayaran/verifikasi') %>" data-confirm="Verifikasi dana <%= rupiah(p.jumlah_pembayaran) %> dari <%= p.nama_lengkap %> sudah diterima?">
+                <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(p.id_pembayaran) %>"><input type="hidden" name="kembali" value="<%= status %>">
+                <button class="btn-success btn-sm"<%- p.status_akun !== 'aktif' && p.jenis_pembayaran === 'sewa_deposit' ? ' disabled title="Verifikasi akun penyewa terlebih dahulu"' : '' %>><%- icon('verified', 'text-[16px]') %> Verifikasi</button>
+              </form>
+            </div>
+          <% } else if (p.nama_admin) { %>
+            <span class="text-label-sm text-gray-400">Diproses oleh <%= p.nama_admin %></span>
+          <% } %>
+        </div>
+      </article>
+    <% } %>
+  </div>
+  <% } %>
+</div>

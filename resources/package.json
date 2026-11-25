@@ -1,0 +1,12 @@
+{
+  "name": "rentify-assets",
+  "private": true,
+  "description": "Opsional: membangun ulang public/assets/css/app.css dari token desain. Tidak dibutuhkan untuk menjalankan aplikasi.",
+  "scripts": {
+    "build:css": "tailwindcss -c tailwind.config.js -i css/app.css -o ../public/assets/css/app.css --minify",
+    "watch:css": "tailwindcss -c tailwind.config.js -i css/app.css -o ../public/assets/css/app.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}

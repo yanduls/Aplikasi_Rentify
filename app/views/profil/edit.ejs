@@ -1,0 +1,97 @@
+<%
+/* u, jumlah, selesai */
+const val = (k, d) => old(k, d);
+const statusInfo = {
+  aktif: ['flash-success', 'verified', 'Akun terverifikasi. KTP & SIM Anda sudah divalidasi admin.'],
+  menunggu_verifikasi: ['flash-info', 'hourglass_top', 'Dokumen Anda sedang diverifikasi admin (maks. 1×24 jam). Pemesanan dibuka setelah akun terverifikasi.'],
+  ditolak: ['flash-error', 'error', 'Verifikasi ditolak — biasanya karena foto tidak terbaca atau SIM kedaluwarsa. Unggah ulang dokumen di bawah.'],
+  nonaktif: ['flash-error', 'block', 'Akun dinonaktifkan.'],
+}[u.status_akun];
+-%>
+<div class="wrap py-6 md:py-8">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <aside class="lg:col-span-4 flex flex-col gap-4 lg:sticky lg:top-28">
+      <div class="card p-6 text-center">
+        <span class="w-20 h-20 mx-auto rounded-full bg-primary-container text-white text-headline-md font-bold flex items-center justify-center ring-4 ring-blue-50"><%= initials(u.nama_lengkap) %></span>
+        <h1 class="text-title-md font-bold mt-3"><%= u.nama_lengkap %></h1>
+        <p class="text-body-sm text-on-surface-variant break-all"><%= u.email %></p>
+        <div class="mt-3 flex justify-center"><%- status_badge(u.status_akun) %></div>
+        <div class="grid grid-cols-2 gap-2 mt-5 text-center">
+          <div class="tile"><p class="text-title-md font-bold"><%= jumlah %></p><p class="text-[11px] text-gray-400">Reservasi</p></div>
+          <div class="tile"><p class="text-title-md font-bold"><%= selesai %></p><p class="text-[11px] text-gray-400">Selesai</p></div>
+        </div>
+      </div>
+      <nav class="card p-2 flex lg:flex-col gap-1 overflow-x-auto">
+        <a href="#data" class="side-link shrink-0"><%- icon('person') %> Data Akun</a>
+        <a href="#dokumen" class="side-link shrink-0"><%- icon('id_card') %> KTP &amp; SIM</a>
+        <a href="#sandi" class="side-link shrink-0"><%- icon('lock') %> Kata Sandi</a>
+      </nav>
+    </aside>
+
+    <div class="lg:col-span-8 flex flex-col gap-6">
+      <div class="flash <%- statusInfo[0] %> !shadow-none"><%- icon(statusInfo[1]) %><p><%- statusInfo[2] %></p></div>
+
+      <form method="post" action="<%- url('profil') %>" class="card p-5 md:p-6 flex flex-col gap-5" id="data">
+        <%- csrf_field() %>
+        <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick"></span> Data Akun &amp; Kontak</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2"><label class="label" for="nama_lengkap">Nama Lengkap (Sesuai KTP) <span class="req">*</span></label>
+            <div class="field"><%- icon('person') %><input id="nama_lengkap" name="nama_lengkap" value="<%- val('nama_lengkap', u.nama_lengkap) %>" class="input<%= invalid(errors, 'nama_lengkap') %>" required></div><%- field_error(errors, 'nama_lengkap') %></div>
+          <div><label class="label">Email (tidak dapat diubah)</label><div class="field"><%- icon('mail') %><input value="<%= u.email %>" class="input opacity-70" disabled></div></div>
+          <div><label class="label" for="no_telepon">Nomor WhatsApp / Seluler <span class="req">*</span></label>
+            <div class="field"><%- icon('call') %><input id="no_telepon" name="no_telepon" type="tel" value="<%- val('no_telepon', u.no_telepon) %>" class="input<%= invalid(errors, 'no_telepon') %>" required></div><%- field_error(errors, 'no_telepon') %></div>
+          <div class="md:col-span-2"><label class="label" for="alamat">Alamat Domisili <span class="req">*</span></label>
+            <textarea id="alamat" name="alamat" rows="2" class="input<%= invalid(errors, 'alamat') %>" required><%- val('alamat', u.alamat) %></textarea><%- field_error(errors, 'alamat') %></div>
+        </div>
+        <div class="flex justify-end"><button class="btn-primary"><%- icon('save', 'text-[18px]') %> Simpan Perubahan</button></div>
+      </form>
+
+      <form method="post" action="<%- url('profil/dokumen') %>" enctype="multipart/form-data" class="card p-5 md:p-6 flex flex-col gap-5 scroll-mt-28" id="dokumen"
+            data-confirm="Mengganti data SIM atau foto dokumen akan mengirim akun Anda ke antrean verifikasi ulang. Lanjutkan?">
+        <%- csrf_field() %>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick bg-primary-container"></span> Legalitas Mengemudi (KTP &amp; SIM)</h2>
+          <span class="text-label-sm text-on-surface-variant">NIK: <b><%= mask_nik(u.nik) %></b></span>
+        </div>
+        <div>
+          <span class="label">Kategori Izin Mengemudi (Jenis SIM) <span class="req">*</span></span>
+          <div class="grid grid-cols-3 gap-2">
+            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'Keduanya']]) { %>
+              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- val('jenis_sim', u.jenis_sim) === k ? ' checked' : '' %>><span class="chip w-full flex-col py-3 gap-1"><%- icon(ic) %><%- lb %></span></label>
+            <% } %>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div><label class="label" for="no_sim">Nomor SIM <span class="req">*</span></label><div class="field"><%- icon('featured_play_list') %><input id="no_sim" name="no_sim" value="<%- val('no_sim', u.no_sim) %>" class="input<%= invalid(errors, 'no_sim') %>" inputmode="numeric" maxlength="14" pattern="[0-9]{14}" data-digits="14" data-digits-msg="No. SIM harus 14 digit" placeholder="14 digit angka" required></div><%- field_error(errors, 'no_sim') %></div>
+          <div><label class="label" for="masa_berlaku_sim">Masa Berlaku SIM Hingga <span class="req">*</span></label><div class="field"><%- icon('calendar_today') %><input id="masa_berlaku_sim" type="date" name="masa_berlaku_sim" value="<%- val('masa_berlaku_sim', u.masa_berlaku_sim) %>" class="input<%= invalid(errors, 'masa_berlaku_sim') %>" required></div><%- field_error(errors, 'masa_berlaku_sim') %></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% for (const [k, lb, ic] of [['foto_ktp', 'Foto e-KTP', 'contact_emergency'], ['foto_sim', 'Foto SIM', 'assignment_ind']]) { %>
+            <div>
+              <span class="label"><%- lb %> (biarkan kosong bila tidak diganti)</span>
+              <div class="grid grid-cols-[96px_1fr] gap-3">
+                <a href="<%= file_url(u[k]) %>" target="_blank" class="block h-24 rounded-lg overflow-hidden bg-surface-container"><% if (u[k]) { %><img src="<%= file_url(u[k]) %>" alt="<%- lb %> saat ini" class="w-full h-full object-cover"><% } %></a>
+                <label class="dropzone !p-3" data-dropzone>
+                  <input type="file" name="<%- k %>" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-<%- k %>">
+                  <%- icon(ic, 'text-primary text-[22px]') %><span class="text-label-sm mt-1" id="lbl-<%- k %>">Pilih foto baru</span>
+                </label>
+              </div><%- field_error(errors, k) %>
+            </div>
+          <% } %>
+        </div>
+        <div class="flex justify-end"><button class="btn-soft"><%- icon('upload', 'text-[18px]') %> Perbarui Dokumen</button></div>
+      </form>
+
+      <form method="post" action="<%- url('profil/sandi') %>" class="card p-5 md:p-6 flex flex-col gap-5 scroll-mt-28" id="sandi">
+        <%- csrf_field() %>
+        <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick bg-tertiary-container"></span> Ganti Kata Sandi</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <% for (const [k, lb] of [['password_lama', 'Kata sandi saat ini'], ['password', 'Kata sandi baru'], ['password_confirmation', 'Ulangi kata sandi baru']]) { %>
+            <div><label class="label" for="<%- k %>"><%- lb %></label><div class="field"><%- icon('lock') %><input id="<%- k %>" type="password" name="<%- k %>" class="input<%= invalid(errors, k) %>" autocomplete="<%- k === 'password_lama' ? 'current-password' : 'new-password' %>" required<%- k !== 'password_lama' ? ' minlength="8"' : '' %>></div><%- field_error(errors, k) %></div>
+          <% } %>
+        </div>
+        <div class="flex justify-end"><button class="btn-ghost"><%- icon('key', 'text-[18px]') %> Ganti Kata Sandi</button></div>
+      </form>
+    </div>
+  </div>
+</div>

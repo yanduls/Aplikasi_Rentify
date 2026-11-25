@@ -1,0 +1,41 @@
+<footer class="w-full bg-white border-t border-border-header mt-16">
+  <div class="wrap py-10 md:py-12">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 mb-10">
+      <div class="lg:col-span-2 flex flex-col gap-3 lg:pr-8">
+        <a href="<%- url('home') %>" class="w-fit"><%- logo('') %></a>
+        <p class="text-body-sm text-on-surface-variant max-w-sm">Platform sewa mobil dan motor dengan verifikasi identitas resmi dan biaya sewa yang transparan.</p>
+        <span class="inline-flex w-fit items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-primary text-label-sm"><%- icon('security', 'text-[16px]') %> Fintech Grade Protection</span>
+      </div>
+      <div class="flex flex-col gap-3">
+        <span class="text-label-md font-bold">Layanan Armada</span>
+        <ul class="flex flex-col gap-2 text-body-sm text-on-surface-variant">
+          <li><a class="hover:text-primary" href="<%- url('katalog', { jenis: 'motor' }) %>">Sewa Motor Matic</a></li>
+          <li><a class="hover:text-primary" href="<%- url('katalog', { jenis: 'mobil' }) %>">Sewa Mobil Lepas Kunci</a></li>
+          <li><a class="hover:text-primary" href="<%- url('katalog', { kursi: '7' }) %>">Mobil Keluarga 7 Kursi</a></li>
+          <li><a class="hover:text-primary" href="<%- url('katalog', { bbm: 'listrik' }) %>">Kendaraan Listrik</a></li>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-3">
+        <span class="text-label-md font-bold">Finansial &amp; Ketentuan</span>
+        <ul class="flex flex-col gap-2 text-body-sm text-on-surface-variant">
+          <li><a class="hover:text-primary" href="<%- url('bantuan') %>#peraturan">Peraturan Sewa</a></li>
+          <li><a class="hover:text-primary" href="<%- url('bantuan') %>#denda">Denda &amp; Potongan</a></li>
+          <li><a class="hover:text-primary" href="<%- url('bantuan') %>#sim">Syarat SIM &amp; KTP</a></li>
+          <li><a class="hover:text-primary" href="<%- url('bantuan') %>#pembatalan">Pembatalan</a></li>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-3">
+        <span class="text-label-md font-bold">Bantuan Darurat 24/7</span>
+        <div class="p-3 rounded-xl bg-gray-50 border border-gray-100 flex flex-col gap-1">
+          <span class="text-[11px] text-gray-400">Roadside Assistance</span>
+          <a href="tel:<%= String(config('perusahaan.telepon_darurat')).replace(/\D/g, '') %>" class="text-title-md text-primary font-bold flex items-center gap-1.5"><%- icon('call', 'text-[20px]') %> <%= config('perusahaan.telepon_darurat') %></a>
+          <span class="text-[11px] text-secondary flex items-center gap-1"><%- icon('check_circle', 'text-[14px]') %> Derek &amp; bantuan mesin siaga</span>
+        </div>
+      </div>
+    </div>
+    <div class="pt-6 border-t border-border-header flex flex-col md:flex-row items-center justify-between gap-3 text-label-sm text-gray-400">
+      <span class="text-on-surface-variant">© <%= date('Y') %> <%= config('perusahaan.nama') %>.</span>
+      <span>Mitra pembayaran: QRIS • BCA • Mandiri • BRI • BNI • GoPay</span>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,75 @@
+<% const admin = peran === 'admin'; -%>
+<div class="w-full max-w-6xl mx-auto px-4 md:px-8">
+  <div class="w-full bg-white rounded-xl shadow-float overflow-hidden flex flex-col lg:flex-row animate-fade-up">
+    <!-- Panel kiri -->
+    <div class="lg:w-5/12 bg-dark-600 text-white flex flex-col justify-between gap-8 p-6 lg:p-8 relative overflow-hidden">
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-primary/25 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-secondary/20 blur-3xl pointer-events-none"></div>
+      <div class="relative flex flex-col gap-4">
+        <span class="inline-flex w-fit items-center gap-1.5 px-3 py-1 bg-surface-variant/20 rounded-full text-blue-100 text-label-sm uppercase tracking-wide"><%- icon('shield_lock', 'text-[16px] text-secondary-fixed') %> Fintech-Grade Access Portal</span>
+        <h2 class="text-headline-lg-mobile lg:text-headline-lg font-bold leading-tight">Akses Terpadu untuk Penyewa &amp; Pengelola</h2>
+        <p class="text-body-sm text-gray-300">Satu pintu masuk untuk penyewa harian dan pengelola armada Rentify.</p>
+      </div>
+      <div class="relative flex flex-col gap-3">
+        <div class="bg-gray-400/20 backdrop-blur-md rounded-xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between text-label-sm"><span class="text-gray-200">Protokol Keamanan Aktif</span><span class="flex items-center gap-1.5 text-secondary-container"><span class="pulse-dot bg-secondary-fixed"></span> Sesi terenkripsi</span></div>
+          <div class="flex items-center gap-3">
+            <span class="w-12 h-12 rounded-xl bg-primary/30 flex items-center justify-center shrink-0"><%- icon('lock_reset', 'text-primary-fixed text-[26px]') %></span>
+            <span class="min-w-0"><span class="block text-label-md">Kata sandi ter-hash bcrypt</span><span class="block text-body-sm text-gray-300">Dokumen KTP, SIM &amp; bukti bayar privat</span></span>
+          </div>
+          <svg class="w-full h-8 text-primary-container" fill="none" viewBox="0 0 200 32" aria-hidden="true"><path d="M0 24 Q 25 8, 50 18 T 100 12 T 150 22 T 200 6" stroke="currentColor" stroke-linecap="round" stroke-width="2.5"/><path d="M0 24 Q 25 8, 50 18 T 100 12 T 150 22 T 200 6 L 200 32 L 0 32 Z" fill="currentColor" fill-opacity=".12"/></svg>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+        </div>
+      </div>
+      <div class="relative flex items-center justify-between text-label-sm text-gray-300">
+        <span class="flex items-center gap-1.5"><%- icon('policy', 'text-[18px] text-blue-100') %> Data pribadi terlindungi</span>
+        <span class="flex items-center gap-1.5"><%- icon('verified_user', 'text-[18px] text-blue-100') %> CSRF &amp; sesi aman</span>
+      </div>
+    </div>
+
+    <!-- Panel kanan -->
+    <div class="lg:w-7/12 p-6 lg:p-10 flex flex-col justify-center gap-5">
+      <div>
+        <h1 class="text-headline-md font-bold tracking-tight">Selamat Datang Kembali</h1>
+        <p class="text-body-sm text-on-surface-variant">Tentukan peran Anda untuk membuka dasbor yang sesuai.</p>
+      </div>
+      <div class="seg p-1.5" role="tablist">
+        <a href="<%- url('login') %>" role="tab" aria-selected="<%= admin ? 'false' : 'true' %>" class="seg-item h-11<%= admin ? '' : ' is-active' %>"><%- icon('person', 'text-[18px]') %> Penyewa<span class="hidden sm:inline">&nbsp;Kendaraan</span></a>
+        <a href="<%- url('login', { peran: 'admin' }) %>" role="tab" aria-selected="<%= admin ? 'true' : 'false' %>" class="seg-item h-11<%= admin ? ' is-active' : '' %>"><%- icon('admin_panel_settings', 'text-[18px]') %> Pengelola<span class="hidden sm:inline">&nbsp;Armada</span></a>
+      </div>
+      <div class="bg-blue-50 text-primary rounded-xl px-4 py-2.5 flex items-center gap-2 text-label-sm"><%- icon('info', 'text-[20px] shrink-0') %>
+        <%- admin ? 'Portal petugas & pengelola armada: verifikasi pembayaran, serah terima unit, dan inspeksi pengembalian.' : 'Masuk untuk melihat pesanan motor/mobil dan riwayat penyewaan.' %></div>
+      <form method="post" action="<%- url('login') %>" class="flex flex-col gap-4" novalidate>
+        <%- csrf_field() %>
+        <input type="hidden" name="peran" value="<%= admin ? 'admin' : 'penyewa' %>">
+        <div>
+          <label class="label" for="email">Alamat Email Terdaftar</label>
+          <div class="field"><%- icon('alternate_email') %><input id="email" name="email" type="email" value="<%- old('email') %>" class="input h-12<%= invalid(errors, 'email') %>" placeholder="<%= admin ? 'admin@rentify.id' : 'nama@email.com' %>" autocomplete="email" required autofocus></div>
+          <%- field_error(errors, 'email') %>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5"><label class="label !mb-0" for="password">Kata Sandi</label><% if (!admin) { %><a href="<%- url('lupa-sandi') %>" class="text-label-sm text-primary hover:text-blue-700">Lupa Kata Sandi?</a><% } %></div>
+          <div class="field"><%- icon('lock') %><input id="password" name="password" type="password" class="input h-12 pr-11<%= invalid(errors, 'password') %>" placeholder="Masukkan kata sandi Anda" autocomplete="current-password" required>
+            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 hover:text-on-surface-variant" data-toggle-password="password" aria-label="Tampilkan kata sandi"><%- icon('visibility') %></button></div>
+          <%- field_error(errors, 'password') %>
+        </div>
+        <button class="btn-primary btn-lg w-full mt-1"><%= admin ? 'Masuk ke Portal Operasional' : 'Masuk ke Akun Rentify' %> <%- icon('arrow_forward') %></button>
+      </form>
+      <div class="rounded-xl bg-surface-container-low p-4 text-label-sm text-on-surface-variant">
+        <p class="font-semibold text-on-surface mb-1 flex items-center gap-1"><%- icon('key', 'text-[16px] text-primary') %> Akun demo</p>
+        <% if (admin) { %>
+          <p>Admin: <code class="text-primary">admin@rentify.id</code> / <code class="text-primary">Admin#2026</code></p>
+        <% } else { %>
+          <p>Penyewa: <code class="text-primary">penyewa@rentify.id</code> / <code class="text-primary">Rentify#2026</code></p>
+        <% } %>
+      </div>
+      <% if (!admin) { %>
+      <div class="text-center flex flex-col gap-1">
+        <p class="text-body-sm text-on-surface-variant">Belum memiliki akun Rentify? <a href="<%- url('daftar') %>" class="text-label-md text-primary hover:text-blue-700">Daftar Sekarang</a></p>
+        <p class="text-label-sm text-gray-400 max-w-md mx-auto">Data pribadi, KTP, dan SIM Anda hanya bisa dibuka oleh Anda dan petugas verifikasi Rentify.</p>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>

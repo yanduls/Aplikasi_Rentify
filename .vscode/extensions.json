@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "digitalbrainstem.javascript-ejs-support",
+    "bradlc.vscode-tailwindcss",
+    "mtxr.sqltools",
+    "mtxr.sqltools-driver-mysql"
+  ]
+}

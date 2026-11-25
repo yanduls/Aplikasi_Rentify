@@ -1,0 +1,283 @@
+<%
+/*
+ * Detail reservasi penyewa. Bila ada tagihan terbuka -> halaman pembayaran (Tahap 3),
+ * selain itu -> status dan serah terima.
+ * r, tagihan, pembayaran, transaksi, bank, metode, va
+ */
+const { Pembayaran, Reservasi } = models;
+const jmlJam = Math.ceil((strtotime(r.tanggal_selesai) - strtotime(r.tanggal_mulai)) / 3600);
+const denda = !!(tagihan && tagihan.jenis_pembayaran === 'denda');
+const hitungMundur = !!(tagihan && !denda && r.status_reservasi === 'menunggu_pembayaran');
+const terlambat = Reservasi.terlambat(r);
+const qrBits = (seed) => {
+  const n = 29;
+  let cells = '';
+  let h = '';
+  for (let i = 0; h.length < n * n; i++) {
+    for (const c of crypto.createHash('md5').update(seed + i).digest('hex')) h += parseInt(c, 16).toString(2).padStart(4, '0');
+  }
+  const finder = (x, y, ox, oy) => x >= ox && x < ox + 7 && y >= oy && y < oy + 7;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      let ditangani = false;
+      for (const [ox, oy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+        if (finder(x, y, ox, oy)) {
+          const dx = x - ox, dy = y - oy;
+          const on = dx === 0 || dx === 6 || dy === 0 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+          if (on) cells += `<rect x='${x}' y='${y}' width='1' height='1'/>`;
+          ditangani = true;
+          break;
+        }
+      }
+      if (ditangani) continue;
+      if ((x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9)) continue;
+      if (h[y * n + x] === '1') cells += `<rect x='${x}' y='${y}' width='1' height='1'/>`;
+    }
+  }
+  return `<svg viewBox='-2 -2 33 33' class='w-44 h-44' shape-rendering='crispEdges' role='img' aria-label='Kode QR simulasi'><rect x='-2' y='-2' width='33' height='33' fill='#fff'/><g fill='#001c39'>${cells}</g></svg>`;
+};
+-%>
+<div class="wrap py-6 md:py-8">
+  <!-- Bar meta -->
+  <div class="card p-4 md:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+    <div class="flex flex-wrap items-center gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-full bg-blue-50 text-primary flex items-center justify-center"><%- icon('receipt_long', 'text-[24px]') %></span>
+        <div>
+          <p class="text-label-sm text-on-surface-variant uppercase tracking-wider">ID Reservasi Armada</p>
+          <div class="flex items-center gap-1">
+            <h1 class="text-title-md sm:text-headline-md font-bold tracking-tight">#<%= r.kode_reservasi %></h1>
+            <button type="button" class="p-1.5 rounded-lg text-on-surface-variant hover:text-primary hover:bg-blue-50" data-copy="<%= r.kode_reservasi %>" data-copy-msg="ID reservasi disalin" title="Salin ID"><%- icon('content_copy', 'text-[18px]') %></button>
+          </div>
+        </div>
+      </div>
+      <span class="hidden sm:block h-8 w-px bg-surface-container"></span>
+      <div class="flex flex-wrap items-center gap-2">
+        <%- status_badge(r.status_reservasi) %>
+        <span class="badge badge-info"><%- icon(r.jenis_kendaraan === 'mobil' ? 'directions_car' : 'two_wheeler', 'text-[14px]') %> <%= nama_kendaraan(r) %></span>
+      </div>
+    </div>
+    <% if (hitungMundur) { %>
+      <div class="flex items-center gap-3 bg-red-50 px-4 py-2.5 rounded-xl self-start md:self-auto">
+        <span class="w-9 h-9 rounded-full bg-error text-white flex items-center justify-center shrink-0"><%- icon('timer', 'text-[20px]') %></span>
+        <span><span class="block text-label-sm text-error">Batas Waktu Sisa</span><span class="block text-title-md text-error font-bold font-mono tracking-wide" data-countdown="<%= date('c', strtotime(r.batas_pembayaran)) %>" data-overdue-text="Kedaluwarsa — muat ulang">--:--:--</span></span>
+      </div>
+    <% } else if (r.status_reservasi === 'berjalan') { %>
+      <div class="flex items-center gap-3 <%= terlambat ? 'bg-red-50' : 'bg-blue-50' %> px-4 py-2.5 rounded-xl self-start md:self-auto">
+        <span class="w-9 h-9 rounded-full <%= terlambat ? 'bg-error' : 'bg-primary' %> text-white flex items-center justify-center shrink-0"><%- icon('key', 'text-[20px]') %></span>
+        <span><span class="block text-label-sm <%= terlambat ? 'text-error' : 'text-primary' %>">Kembalikan unit dalam</span><span class="block text-title-md font-bold font-mono <%= terlambat ? 'text-error' : 'text-primary' %>" data-countdown="<%= date('c', strtotime(r.tanggal_selesai)) %>" data-overdue-text="Terlambat">--:--:--</span></span>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-7 flex flex-col gap-6">
+    <% if (tagihan) { %>
+      <% if (tagihan.status_pembayaran === 'ditolak') { %>
+        <div class="flash flash-error"><%- icon('error') %><p><b>Pembayaran sebelumnya ditolak admin</b> — dana belum kami terima atau bukti tidak terbaca. Silakan bayar ulang dan kirim konfirmasi sebelum batas waktu.</p></div>
+      <% } %>
+      <% if (denda) { %>
+        <div class="flash flash-error"><%- icon('receipt_long') %><p>Unit sudah dikembalikan dan ada denda dari hasil inspeksi. Lunasi tagihan <b><%= rupiah(tagihan.jumlah_pembayaran) %></b> agar transaksi ini tuntas.</p></div>
+      <% } %>
+
+      <form method="post" action="<%- url('reservasi/bayar') %>" enctype="multipart/form-data" class="flex flex-col gap-6" id="form-bayar">
+        <%- csrf_field() %>
+        <input type="hidden" name="kode" value="<%= r.kode_reservasi %>">
+        <input type="hidden" name="id_pembayaran" value="<%= intval(tagihan.id_pembayaran) %>">
+
+        <section class="card p-5 md:p-6 flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div><h2 class="text-title-md font-bold">Pilih Kanal Pembayaran</h2><p class="text-body-sm text-on-surface-variant">Pembayaran diverifikasi tim Rentify sebelum reservasi dikonfirmasi.</p></div>
+            <span class="flex items-center gap-1 text-label-sm text-secondary font-semibold shrink-0"><%- icon('verified_user', 'text-[16px]') %> Terenkripsi</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 bg-surface-container-low p-1.5 rounded-xl" role="radiogroup" aria-label="Metode pembayaran">
+            <% for (const [val, ic, lb] of [['qris', 'qr_code_2', 'QRIS'], ['virtual_account', 'account_balance', 'Virtual Account']]) { %>
+              <label class="contents"><input type="radio" name="metode" value="<%- val %>" class="peer sr-only" data-method<%- metode === val ? ' checked' : '' %>>
+                <span class="py-2.5 px-2 rounded-lg text-label-sm font-semibold flex flex-col sm:flex-row items-center justify-center gap-1.5 cursor-pointer text-on-surface-variant hover:text-on-surface transition-all peer-checked:bg-white peer-checked:text-primary peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-primary-container"><%- icon(ic, 'text-[18px]') %><%- lb %></span></label>
+            <% } %>
+          </div>
+
+          <!-- Virtual Account -->
+          <div class="flex flex-col gap-4" data-method-info="virtual_account"<%- metode === 'virtual_account' ? '' : ' hidden' %>>
+            <div>
+              <p class="label">Pilihan Bank Penerbit Virtual Account</p>
+              <div class="grid grid-cols-4 gap-2">
+                <% for (const b of Pembayaran.BANK_VA) { %>
+                  <label class="contents"><input type="radio" name="bank" value="<%- b %>" class="peer sr-only" data-bank<%- bank === b ? ' checked' : '' %>>
+                    <span class="flex flex-col items-center justify-center p-3 rounded-xl bg-surface-container-low text-on-surface-variant cursor-pointer transition-colors hover:bg-surface-container peer-checked:bg-blue-50 peer-checked:text-primary peer-checked:ring-1 peer-checked:ring-primary-container/30"><span class="text-[15px] sm:text-title-md font-bold tracking-tight"><%- b %></span><span class="text-[10px] opacity-80">Otomatis</span></span></label>
+                <% } %>
+              </div>
+            </div>
+            <% for (const b of Pembayaran.BANK_VA) { const noVa = Pembayaran.nomorVA(b, r, tagihan); %>
+            <div class="bg-surface-container-low rounded-xl p-4 flex flex-col gap-3" data-bank-info="<%- b %>">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="flex items-center gap-2 text-label-sm text-secondary font-bold uppercase tracking-wider"><span class="w-2.5 h-2.5 rounded-full bg-secondary"></span><%- b %> Virtual Account</span>
+                <% if (hitungMundur) { %><span class="text-label-sm text-on-surface-variant font-mono">Batas: <%= date('d/m H:i', strtotime(r.batas_pembayaran)) %> WIB</span><% } %>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl shadow-sm">
+                <div class="min-w-0">
+                  <p class="text-label-sm text-gray-400">Nomor Virtual Account</p>
+                  <p class="text-[22px] sm:text-headline-md font-mono font-bold tracking-wider"><%= noVa %></p>
+                  <p class="text-body-sm text-on-surface-variant mt-0.5">Atas Nama: <b class="text-on-surface">RENTIFY – <%= String(r.nama_lengkap).toUpperCase() %></b></p>
+                </div>
+                <button type="button" class="btn-primary self-start sm:self-center" data-copy="<%= noVa.replace(/ /g, '') %>" data-copy-msg="Nomor <%- b %> Virtual Account disalin"><%- icon('content_copy', 'text-[18px]') %> Salin Nomor</button>
+              </div>
+              <div class="flex items-center justify-between text-body-sm"><span class="text-on-surface-variant">Total tagihan yang harus ditransfer:</span><span class="text-title-md text-primary font-bold"><%= rupiah(tagihan.jumlah_pembayaran) %></span></div>
+            </div>
+            <% } %>
+            <div class="flex flex-col gap-2">
+              <p class="text-label-md font-bold">Petunjuk Pembayaran Virtual Account</p>
+              <% for (const [ic, judul, langkah] of [['smartphone', 'Mobile Banking', ['Login ke aplikasi mobile banking bank yang Anda pilih.', 'Pilih menu Transfer → Virtual Account.', 'Masukkan nomor VA di atas lalu periksa nama penerima.', 'Pastikan nominal tepat ' + rupiah(tagihan.jumlah_pembayaran) + ', lalu konfirmasi dengan PIN.', 'Kembali ke halaman ini dan tekan Konfirmasi Pembayaran.']],
+                                                       ['laptop_mac', 'Internet Banking', ['Masuk ke internet banking.', 'Pilih Transfer Dana → Virtual Account.', 'Masukkan nomor VA, periksa tagihan, lalu otorisasi transaksi.']],
+                                                       ['local_atm', 'ATM', ['Masukkan kartu dan PIN.', 'Pilih Transaksi Lainnya → Transfer → Virtual Account.', 'Masukkan nomor VA lalu pilih Benar. Simpan struk sebagai bukti.']]]) { %>
+                <details class="group rounded-xl bg-surface-container-low overflow-hidden">
+                  <summary class="p-4 flex items-center justify-between text-label-md cursor-pointer hover:bg-surface-container"><span class="flex items-center gap-2"><%- icon(ic, 'text-primary text-[18px]') %> <%- judul %></span><%- icon('expand_more', 'text-on-surface-variant transition-transform group-open:rotate-180') %></summary>
+                  <ol class="list-decimal list-inside px-4 pb-4 flex flex-col gap-1.5 text-body-sm text-on-surface-variant"><% for (const l of langkah) { %><li><%= l %></li><% } %></ol>
+                </details>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- QRIS -->
+          <div class="bg-surface-container-low rounded-xl p-5 flex flex-col sm:flex-row items-center gap-5" data-method-info="qris"<%- metode === 'qris' ? '' : ' hidden' %>>
+            <div class="p-3 bg-white rounded-xl shadow-sm"><%- qrBits(r.kode_reservasi + tagihan.id_pembayaran) %></div>
+            <div class="flex flex-col gap-2 text-center sm:text-left">
+              <span class="badge badge-info w-fit mx-auto sm:mx-0">QRIS Dinamis • Simulasi</span>
+              <p class="text-title-md font-bold"><%= rupiah(tagihan.jumlah_pembayaran) %></p>
+              <p class="text-body-sm text-on-surface-variant">Scan kode dengan aplikasi m-banking atau e-wallet yang mendukung QRIS, lalu tekan <b>Konfirmasi Pembayaran</b>. Pada versi lokal ini kode QR hanya ilustrasi.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="card p-5 md:p-6 flex flex-col gap-4">
+          <div class="flex items-start justify-between gap-3">
+            <div><h2 class="text-title-md font-bold">Unggah Bukti Pembayaran</h2><p class="text-body-sm text-on-surface-variant">Wajib. Lampirkan tangkapan layar / struk bukti bayar sebelum konfirmasi.</p></div>
+            <span class="px-2.5 py-1 rounded-full bg-red-50 text-red font-semibold text-label-sm shrink-0" data-bukti-tag>Wajib</span>
+          </div>
+          <label class="dropzone" data-dropzone>
+            <input type="file" name="bukti_pembayaran" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-file-label="label-bukti" data-bukti-input data-max-bytes="<%= Number(config('upload.max_bytes', 5242880)) %>" required>
+            <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-2"><%- icon('cloud_upload', 'text-[26px]') %></span>
+            <span class="text-label-md" id="label-bukti">Tarik file ke sini atau <span class="text-primary">pilih dokumen</span></span>
+            <span class="text-label-sm text-gray-400 mt-1">Format JPG, PNG, WEBP, atau PDF (maks. 5 MB)</span>
+          </label>
+          <p class="text-label-sm text-red hidden" data-bukti-error role="alert"></p>
+          <% if (tagihan.bukti_pembayaran) { %>
+            <div class="flex items-center gap-3 p-3 bg-surface rounded-lg"><span class="w-10 h-10 rounded-lg bg-green-50 text-secondary flex items-center justify-center"><%- icon('image') %></span>
+              <span class="flex-1 min-w-0"><a href="<%= file_url(tagihan.bukti_pembayaran) %>" target="_blank" class="text-label-md text-primary hover:underline">Bukti sebelumnya</a><span class="block text-[11px] text-gray-400">Pembayaran ulang wajib mengunggah bukti baru</span></span></div>
+          <% } %>
+          <button class="btn-dark btn-lg w-full whitespace-normal text-center leading-tight h-auto min-h-[56px] py-3 disabled:opacity-50 disabled:cursor-not-allowed" data-bukti-submit disabled title="Unggah bukti pembayaran terlebih dahulu"><%- icon('check_circle') %> Konfirmasi Pembayaran <%= denda ? 'Denda' : 'Sewa' %></button>
+        </section>
+      </form>
+      <% if (hitungMundur) { %>
+        <form method="post" action="<%- url('reservasi/batal') %>" data-confirm="Batalkan reservasi <%= r.kode_reservasi %>? Jadwal unit akan dilepas." class="text-center -mt-2">
+          <%- csrf_field() %><input type="hidden" name="kode" value="<%= r.kode_reservasi %>">
+          <button class="text-label-sm text-red hover:underline">Batalkan reservasi ini</button>
+        </form>
+      <% } %>
+
+    <% } else { %>
+      <!-- Linimasa -->
+      <section class="card p-5 md:p-6">
+        <h2 class="text-title-md font-bold mb-5">Status Reservasi</h2>
+        <% if (['dibatalkan', 'kedaluwarsa'].includes(r.status_reservasi)) { %>
+          <div class="flash flash-info !shadow-none"><%- icon('info') %><p>Reservasi ini <%= status_label(r.status_reservasi).toLowerCase() %>. Jadwal unit sudah dilepas. <a href="<%- url('kendaraan', { id: r.id_kendaraan }) %>" class="font-bold underline">Pesan ulang unit ini</a></p></div>
+        <% } else { %>
+        <ol class="grid grid-cols-5 gap-1">
+          <% for (const [lb, ic, st] of Reservasi.linimasa(r)) { %>
+            <li class="flex flex-col items-center text-center gap-2">
+              <span class="w-10 h-10 rounded-full flex items-center justify-center <%= st === 'done' ? 'bg-primary-container text-white' : (st === 'current' ? 'bg-blue-50 text-primary ring-2 ring-primary-container' : 'bg-surface-container text-gray-300') %>"><%- icon(ic, 'text-[20px]') %></span>
+              <span class="text-[11px] leading-tight font-semibold <%= st === 'todo' ? 'text-gray-300' : 'text-on-surface' %>"><%- lb %></span>
+            </li>
+          <% } %>
+        </ol>
+        <% } %>
+        <% if (r.status_reservasi === 'menunggu_verifikasi') { %>
+          <div class="flash flash-info !shadow-none mt-5"><%- icon('hourglass_top') %><p>Konfirmasi pembayaran Anda sedang diperiksa tim verifikator. Status akan berubah menjadi <b>Terkonfirmasi</b> setelah dana diterima.</p></div>
+        <% } else if (r.status_reservasi === 'dikonfirmasi') { %>
+          <div class="flash flash-success !shadow-none mt-5"><%- icon('event_available') %><p>Unit siap diambil pada <b><%= tgl(r.tanggal_mulai) %></b> di <%= config('perusahaan.alamat_pool') %>. Bawa KTP &amp; SIM asli untuk dicocokkan petugas.</p></div>
+        <% } %>
+      </section>
+
+      <% if (transaksi) { %>
+      <section class="card p-5 md:p-6 flex flex-col gap-4">
+        <h2 class="text-title-md font-bold flex items-center gap-2"><%- icon('fact_check', 'text-primary') %> Berita Acara Serah Terima</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="tile flex flex-col gap-2">
+            <p class="text-label-sm text-primary font-bold">Pengambilan</p>
+            <div class="kv"><span>Waktu</span><span><%= tgl(transaksi.tgl_pengambilan) %></span></div>
+            <div class="kv"><span>Odometer</span><span><%= km(transaksi.odometer_awal) %></span></div>
+          </div>
+          <div class="tile flex flex-col gap-2">
+            <p class="text-label-sm text-primary font-bold">Pengembalian</p>
+            <% if (transaksi.tgl_pengembalian) { %>
+              <div class="kv"><span>Waktu</span><span><%= tgl(transaksi.tgl_pengembalian) %></span></div>
+              <div class="kv"><span>Odometer</span><span><%= km(transaksi.odometer_akhir) %></span></div>
+              <div class="kv"><span>Kondisi</span><span><%- status_badge(String(transaksi.kondisi_pengembalian ?? ''), false) %></span></div>
+            <% } else { %>
+              <p class="text-body-sm text-on-surface-variant">Belum dikembalikan. Jadwal kembali <b><%= tgl(r.tanggal_selesai) %></b>.</p>
+            <% } %>
+          </div>
+        </div>
+        <% if (transaksi.tgl_pengembalian) { %>
+          <div class="flex flex-col gap-2">
+            <div class="kv"><span>Denda keterlambatan</span><span><%= rupiah(transaksi.denda_keterlambatan) %></span></div>
+            <div class="kv"><span>Denda kerusakan</span><span><%= rupiah(transaksi.denda_kerusakan) %></span></div>
+            <div class="divider"></div>
+            <div class="kv"><span class="!text-on-surface font-semibold">Total biaya (sewa + denda)</span><span class="text-title-md"><%= rupiah(transaksi.total_bayar) %></span></div>
+          </div>
+        <% } %>
+      </section>
+      <% } %>
+
+      <section class="card p-5 md:p-6">
+        <h2 class="text-title-md font-bold mb-3">Riwayat Pembayaran</h2>
+        <div class="scroll-x"><table class="tbl">
+          <thead><tr><th>Jenis</th><th>Metode</th><th>Tanggal</th><th class="text-right">Jumlah</th><th>Status</th></tr></thead>
+          <tbody>
+          <% for (const p of pembayaran) { %>
+            <tr><td><%- p.jenis_pembayaran === 'denda' ? 'Tagihan denda' : 'Sewa' %></td><td><%= label_metode(p.metode_pembayaran) %></td><td class="whitespace-nowrap"><%= tgl(p.tgl_pembayaran) %></td><td class="text-right font-semibold whitespace-nowrap"><%= rupiah(p.jumlah_pembayaran) %></td><td><%- status_badge(p.status_pembayaran) %></td></tr>
+          <% } %>
+          </tbody>
+        </table></div>
+      </section>
+    <% } %>
+    </div>
+
+    <!-- Kolom kanan -->
+    <aside class="lg:col-span-5 flex flex-col gap-6">
+      <section class="card p-5 md:p-6 flex flex-col gap-4">
+        <div class="flex flex-col gap-2.5 pt-1">
+          <p class="text-title-md font-bold">Rincian Invoice</p>
+          <div class="kv"><span>Biaya sewa unit (<%= durasi(jmlJam) %>)<span class="block text-[11px] text-gray-400"><%= nama_kendaraan(r) %> @ <%= rupiah(r.hargaSewa_perJam) %>/jam</span></span><span><%= rupiah(r.biaya_sewa) %></span></div>
+          <div class="kv"><span>Biaya layanan pembayaran</span><span class="!text-secondary text-label-sm uppercase">Gratis</span></div>
+          <div class="flex justify-between items-center bg-surface-container-low p-4 rounded-xl mt-1">
+            <span><span class="block text-title-md font-bold"><%- denda ? 'Tagihan Denda' : 'Total Pembayaran' %></span><span class="block text-[11px] text-on-surface-variant"><%- denda ? 'Denda keterlambatan / kerusakan' : 'Biaya sewa unit' %></span></span>
+            <span class="text-headline-md text-primary font-bold"><%= rupiah(denda ? tagihan.jumlah_pembayaran : Number(r.biaya_sewa)) %></span>
+          </div>
+        </div>
+
+        <div class="bg-surface-container-low rounded-xl p-2 flex items-center gap-3">
+          <img src="<%= foto_kendaraan(r.foto_kendaraan) %>" alt="" class="w-16 h-16 rounded-lg object-cover shrink-0">
+          <div class="min-w-0">
+            <p class="text-label-md font-bold truncate"><%= nama_kendaraan(r) %> <%= intval(r.tahun) %></p>
+            <p class="text-[11px] text-gray-400"><%= tgl(r.tanggal_mulai, false) %> – <%= tgl(r.tanggal_selesai, false) %> (<%= r.plat_nomor %>)</p>
+            <p class="text-[11px] text-primary font-semibold mt-0.5 truncate">Lokasi ambil: <%= config('perusahaan.alamat_pool') %></p>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-label-sm text-gray-400 font-semibold uppercase tracking-wider text-center mb-2">Standar Keamanan Transaksi</p>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <% for (const [ic, lb] of [['lock', 'Data Terenkripsi'], ['verified', 'Diverifikasi Admin'], ['receipt_long', 'Harga Transparan']]) { %>
+              <div class="p-2 rounded-lg bg-surface-container-low flex flex-col items-center gap-1"><%- icon(ic, 'text-primary text-[18px]') %><span class="text-[10px] font-bold text-on-surface-variant leading-tight"><%- lb %></span></div>
+            <% } %>
+          </div>
+        </div>
+      </section>
+      <div class="card p-4 flex items-center justify-between gap-3">
+        <span class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-blue-50 text-primary flex items-center justify-center shrink-0"><%- icon('support_agent') %></span><span><span class="block text-label-md font-bold">Kendala saat transfer?</span><span class="block text-body-sm text-on-surface-variant">Tim verifikator siap membantu 24 jam</span></span></span>
+        <a href="https://wa.me/<%= config('perusahaan.whatsapp') %>" target="_blank" rel="noopener" class="btn-ghost btn-sm text-primary shrink-0">Hubungi CS</a>
+      </div>
+    </aside>
+  </div>
+</div>

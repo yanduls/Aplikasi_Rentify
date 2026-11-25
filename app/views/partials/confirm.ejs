@@ -1,0 +1,11 @@
+<div id="confirm-dialog" class="fixed inset-0 z-[70] bg-dark-600/50 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+  <div class="card shadow-float w-full max-w-md p-6 animate-fade-up">
+    <div class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-4"><%- icon('help', 'text-[26px]') %></div>
+    <h2 id="confirm-title" class="text-title-md font-bold mb-1">Konfirmasi tindakan</h2>
+    <p id="confirm-message" class="text-body-sm text-on-surface-variant mb-6"></p>
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
+      <button type="button" class="btn-ghost" data-confirm-cancel>Batal</button>
+      <button type="button" class="btn-primary" data-confirm-ok>Ya, lanjutkan</button>
+    </div>
+  </div>
+</div>

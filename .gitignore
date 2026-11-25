@@ -1,19 +1,31 @@
-# Hasil build dan distribusi
-/build/
-/dist/
+# Konfigurasi lokal (berisi password DB / token) — salin dari config.example.js
+/app/config/config.js
+.env
 
-# File hasil kompilasi Java
-*.class
+# Dependensi (pasang ulang dengan `npm install`)
+/node_modules/
+/resources/node_modules/
 
-# Log dan file sementara
+# Data runtime
+/storage/sessions/
+
+# Dokumen privat hasil unggahan — hanya contoh data demo yang ikut repo
+/storage/uploads/dokumen/*
+!/storage/uploads/dokumen/.gitkeep
+!/storage/uploads/dokumen/ktp-*.png
+!/storage/uploads/dokumen/sim-*.png
+/storage/uploads/pembayaran/*
+!/storage/uploads/pembayaran/.gitkeep
+!/storage/uploads/pembayaran/bukti-*.png
+
+# Arsip versi lama (PHP / Java) — hanya disimpan lokal
+/_php-lama/
+/_arsip/
+/rentify/
+
+# Log & berkas sistem
+npm-debug.log*
 *.log
-*.tmp
-*.swp
-*~
-
-# File pribadi NetBeans
-/nbproject/private/
-
-# File sistem operasi
-.DS_Store
 Thumbs.db
+Desktop.ini
+.DS_Store

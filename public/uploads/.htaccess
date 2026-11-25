@@ -1,0 +1,5 @@
+# Foto armada saja; jangan pernah mengeksekusi skrip dari folder unggahan.
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

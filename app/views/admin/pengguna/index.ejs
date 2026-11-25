@@ -1,0 +1,40 @@
+<%
+/* f, rows, hitung */
+const tabs = [['', 'Semua'], ['menunggu_verifikasi', 'Menunggu'], ['aktif', 'Terverifikasi'], ['ditolak', 'Ditolak'], ['nonaktif', 'Nonaktif']];
+const totalSemua = Object.values(hitung).reduce((a, b) => a + b, 0);
+-%>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Validasi SIM & KTP', eyebrow: 'Know Your Customer', sub: 'Admin.kelolaPengguna() — periksa foto e-KTP & SIM, golongan SIM, dan masa berlakunya.' }) %>
+  <div class="card p-4 flex flex-col gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <nav class="flex gap-2 overflow-x-auto pb-1">
+        <% for (const [k, lb] of tabs) { const n = k === '' ? totalSemua : intval(hitung[k] ?? 0); %>
+          <a href="<%- url('admin/pengguna', { status: k, q: f.q }) %>" class="chip shrink-0 <%= f.status === k ? 'is-active' : '' %>"><%- lb %> <span class="text-[11px] opacity-70"><%= n %></span></a>
+        <% } %>
+      </nav>
+      <form method="get" action="<%- url('admin/pengguna') %>" class="flex items-center gap-2 bg-surface-container-low px-3 rounded-lg h-10 md:w-72">
+        <input type="hidden" name="r" value="admin/pengguna"><input type="hidden" name="status" value="<%= f.status %>">
+        <%- icon('search', 'text-outline text-[18px]') %><input name="q" value="<%= f.q %>" placeholder="Nama, email, atau NIK" class="bg-transparent outline-none w-full text-body-sm">
+      </form>
+    </div>
+    <div class="scroll-x">
+      <table class="tbl">
+        <thead><tr><th>Penyewa</th><th>NIK</th><th>SIM</th><th>Berlaku s/d</th><th>Reservasi</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% for (const u of rows) { const exp = strtotime(u.masa_berlaku_sim) < strtotime('today'); %>
+          <tr>
+            <td><span class="flex items-center gap-3"><span class="w-9 h-9 rounded-full bg-blue-50 text-primary text-label-sm font-bold flex items-center justify-center shrink-0"><%= initials(u.nama_lengkap) %></span><span class="min-w-0"><span class="block font-semibold"><%= u.nama_lengkap %></span><span class="block text-[11px] text-gray-400"><%= u.email %></span></span></span></td>
+            <td class="font-mono text-label-sm"><%= mask_nik(u.nik) %></td>
+            <td><span class="badge badge-info"><%= label_sim(u.jenis_sim) %></span></td>
+            <td class="whitespace-nowrap <%= exp ? 'text-error font-semibold' : '' %>"><%= tgl(u.masa_berlaku_sim, false) %><%- exp ? ' (habis)' : '' %></td>
+            <td><%= intval(u.jumlah_reservasi) %></td>
+            <td><%- status_badge(u.status_akun) %></td>
+            <td class="text-right"><a href="<%- url('admin/pengguna/detail', { id: u.id_user }) %>" class="btn-soft btn-sm"><%- u.status_akun === 'menunggu_verifikasi' ? 'Periksa' : 'Detail' %></a></td>
+          </tr>
+        <% } %>
+        <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-on-surface-variant py-8">Tidak ada penyewa.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

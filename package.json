@@ -1,0 +1,24 @@
+{
+  "name": "rentify",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Rentify — sewa motor & mobil (Node.js + Express + EJS + MySQL)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "kedaluwarsa": "node cli/kedaluwarsa.js",
+    "lokasi": "node cli/lokasi.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "multer": "^2.0.2",
+    "mysql2": "^3.11.5"
+  }
+}

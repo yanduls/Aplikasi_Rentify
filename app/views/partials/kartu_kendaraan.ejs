@@ -1,0 +1,56 @@
+<%
+/* v: baris kendaraan (+ nama_kategori, jenis_kendaraan, tersedia_periode opsional) */
+const { Kendaraan } = models;
+const qs = locals.qs || {};
+const link = url('kendaraan', { id: v.id_kendaraan, ...qs });
+const jumlahUnit = intval(v.jumlah_unit ?? 1);
+const unitBebas = intval(v.unit_tersedia ?? jumlahUnit);
+const adaPeriode = !!qs.mulai;
+const perawatan = unitBebas === 0 && v.status_kendaraan === 'perawatan' && jumlahUnit === 1;
+const terpesan = !perawatan && unitBebas === 0 && adaPeriode;
+const disewa = !perawatan && !adaPeriode && unitBebas === 0;
+const bbmIcon = v.bahan_bakar === 'listrik' ? 'bolt' : 'local_gas_station';
+const legal = Kendaraan.legalitasSampai(v);
+const legalOk = strtotime(legal) > strtotime('+30 days');
+-%>
+<article class="vcard group reveal">
+  <a href="<%- link %>" class="relative block aspect-[16/10] overflow-hidden bg-surface-container-low" tabindex="-1" aria-hidden="true">
+    <img src="<%= foto_kendaraan(v.foto_kendaraan) %>" alt="" loading="lazy" class="w-full h-full object-cover">
+    <div class="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+      <div class="flex flex-wrap gap-1.5">
+        <span class="px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-semibold text-on-surface whitespace-nowrap"><%= v.nama_kategori %></span>
+        <span class="px-2.5 py-1 rounded-full bg-blue-50/90 text-[11px] font-bold text-primary"><%= intval(v.tahun) %></span>
+      </div>
+      <% if (perawatan) { %>
+        <span class="badge badge-warn"><span class="badge-dot"></span>Perawatan</span>
+      <% } else if (terpesan) { %>
+        <span class="badge badge-bad"><span class="badge-dot"></span>Terpesan</span>
+      <% } else if (disewa) { %>
+        <span class="badge bg-white/90 text-primary"><span class="badge-dot"></span>Sedang Disewa</span>
+      <% } else { %>
+        <span class="badge bg-white/90 text-secondary"><span class="badge-dot"></span>Tersedia</span>
+      <% } %>
+    </div>
+    <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-dark-600/85 text-white text-[11px] font-bold tracking-wide"><%= unitBebas %> dari <%= jumlahUnit %> unit tersedia</span>
+  </a>
+  <div class="p-4 md:p-5 flex flex-col gap-3 flex-1">
+    <div>
+      <h3 class="text-title-md font-bold leading-snug"><a href="<%- link %>" class="hover:text-primary"><%= nama_kendaraan(v) %></a></h3>
+      <p class="mt-1 flex items-center gap-1 text-[12px] <%= legalOk ? 'text-secondary' : 'text-tertiary' %>">
+        <%- icon('verified_user', 'text-[14px]') %> Pajak &amp; STNK aktif s/d <%= bulan_tahun(legal) %>
+      </p>
+    </div>
+    <div class="grid grid-cols-3 divide-x divide-gray-100 rounded-lg bg-surface-container-low">
+      <div class="spec"><%- icon('airline_seat_recline_normal', 'text-primary text-[18px]') %><%= intval(v.kapasitas_penumpang) %> Kursi</div>
+      <div class="spec"><%- icon('tune', 'text-primary text-[18px]') %><%= label_transmisi(v.transmisi) %></div>
+      <div class="spec"><%- icon(bbmIcon, 'text-primary text-[18px]') %><%= label_bbm(v.bahan_bakar) %></div>
+    </div>
+    <div class="mt-auto pt-3 border-t border-gray-100 flex items-end justify-between gap-3">
+      <div class="min-w-0">
+        <p class="leading-none whitespace-nowrap"><span class="text-[20px] font-bold text-primary"><%= rupiah(v.hargaSewa_perJam) %></span> <span class="text-label-sm text-gray-400">/ jam</span></p>
+        <p class="text-[11px] text-gray-400 mt-1">Atau <%= rupiah(Kendaraan.tarifHarian(v)) %> / 24 Jam</p>
+      </div>
+      <a href="<%- link %>" class="btn-primary btn-sm shrink-0"><%= perawatan || terpesan ? 'Jadwal' : 'Sewa' %> <%- icon('arrow_forward', 'text-[16px]') %></a>
+    </div>
+  </div>
+</article>

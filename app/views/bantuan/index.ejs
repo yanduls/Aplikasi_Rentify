@@ -1,0 +1,74 @@
+<%
+const a = config('aturan');
+const bagian = [
+  ['sim', 'badge', 'Syarat SIM & KTP', [
+    'Daftar dengan foto e-KTP dan SIM yang masih berlaku. Admin memverifikasi maksimal 1×24 jam; pemesanan dibuka setelah akun terverifikasi.',
+    'Unit mobil membutuhkan SIM A, unit motor membutuhkan SIM C. Pemegang keduanya bisa menyewa semua unit.',
+    'SIM harus berlaku sampai akhir masa sewa. Jika SIM diperpanjang, perbarui datanya di halaman Profil — akun akan diverifikasi ulang.',
+    'Untuk sewa mobil, KTP atau KTM (bagi mahasiswa) asli ditahan oleh pihak rental selama masa sewa dan dikembalikan saat unit diterima kembali. SIM asli cukup ditunjukkan untuk dicocokkan.',
+    'Untuk sewa motor, KTP & SIM asli cukup ditunjukkan saat serah terima kunci.',
+  ]],
+  ['biaya', 'payments', 'Perhitungan Biaya Sewa', [
+    'Pilihan durasi sewa: 3 jam, 6 jam, 9 jam, 12 jam, per hari, atau beberapa hari (misalnya 3 hari).',
+    'Setiap 24 jam penuh memakai tarif paket harian = ' + a.paket_harian_kali + ' × tarif per jam.',
+    'Sisa jam dikalikan tarif per jam, maksimal satu tarif paket harian.',
+    'Diskon long-trip ' + a.diskon_long_trip.persen + '% untuk sewa minimal ' + a.diskon_long_trip.min_jam + ' jam.',
+    'Pembayaran sewa harus dikonfirmasi dalam ' + a.batas_bayar_menit + ' menit sejak reservasi dibuat.',
+    'Metode pembayaran yang tersedia: QRIS dan Virtual Account.',
+    'BBM yang disarankan: Pertamax untuk Toyota Innova Zenix dan Honda HR-V, Dexlite untuk Toyota Fortuner (diesel). Kembalikan unit dengan kondisi bahan bakar sesuai saat diterima.',
+  ]],
+  ['denda', 'gavel', 'Denda & Potongan', [
+    'Keterlambatan: toleransi ' + a.toleransi_telat_menit + ' menit. Lewat dari itu, setiap jam keterlambatan (dibulatkan ke atas) dikenai tarif per jam unit.',
+    'Kerusakan: nominal sesuai hasil inspeksi admin dan dicatat pada berita acara pengembalian.',
+    'Denda (bila ada) ditagihkan setelah inspeksi pengembalian dan muncul sebagai tagihan di Reservasi Saya.',
+    'Kuota jarak ' + a.kuota_km_per_hari + ' km/hari dicatat sebagai informasi dan tidak didenda.',
+  ]],
+  ['peraturan', 'gavel', 'Peraturan Ketika Merental Kendaraan', [
+    'Penyewa wajib menyerahkan identitas diri yang valid (KTP dan SIM).',
+    'Kendaraan wajib dikembalikan sesuai waktu yang telah disepakati.',
+    'Penyewa wajib menjaga kebersihan dan kondisi kendaraan selama masa sewa.',
+    'Tidak boleh menukar spare-part kendaraan dalam bentuk atau alasan apa pun tanpa izin pemilik rental.',
+    'Dilarang menggadaikan, menjual, atau menyewakan kembali kendaraan kepada pihak lain.',
+    'Dilarang menggunakan kendaraan untuk tindakan kriminal, balapan liar, atau kegiatan yang melanggar hukum.',
+    'Kerusakan kendaraan akibat kelalaian penyewa menjadi tanggung jawab penyewa.',
+    'Dilarang membawa kendaraan ke luar daerah yang telah disepakati tanpa izin pihak rental.',
+    'Penyewa wajib mengembalikan kendaraan dengan kondisi bahan bakar sesuai saat diterima.',
+    'Apabila terjadi kecelakaan, kerusakan, atau kehilangan kendaraan, penyewa wajib segera melapor kepada pihak rental.',
+  ]],
+  ['pembatalan', 'event_busy', 'Pembatalan', [
+    'Reservasi yang belum dibayar dapat dibatalkan sendiri dari halaman detail reservasi, atau otomatis kedaluwarsa setelah batas waktu bayar.',
+    'Reservasi yang sudah dibayar dibatalkan melalui CS Rentify.',
+  ]],
+];
+-%>
+<div class="wrap py-6 md:py-8">
+  <div class="text-center max-w-2xl mx-auto mb-8">
+    <span class="eyebrow mb-3"><%- icon('help', 'text-[16px]') %> Ketentuan &amp; Syarat</span>
+    <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight">Ketentuan &amp; Syarat</h1>
+    <p class="text-body-sm text-on-surface-variant mt-2">Aturan di halaman ini sama persis dengan yang dipakai sistem untuk menghitung biaya dan denda.</p>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-[240px_1fr] gap-6 items-start">
+    <nav class="card p-3 lg:sticky lg:top-28 flex lg:flex-col gap-1 overflow-x-auto" aria-label="Topik bantuan">
+      <% for (const [id, ic, judul] of bagian) { %>
+        <a href="#<%- id %>" class="side-link shrink-0"><%- icon(ic, 'text-[18px]') %> <%- judul %></a>
+      <% } %>
+    </nav>
+    <div class="flex flex-col gap-5">
+      <% for (const [id, ic, judul, poin] of bagian) { %>
+        <section id="<%- id %>" class="card p-5 md:p-6 scroll-mt-28 reveal">
+          <h2 class="text-title-md font-bold flex items-center gap-2 mb-3"><span class="w-9 h-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center"><%- icon(ic) %></span><%- judul %></h2>
+          <ul class="flex flex-col gap-2.5 text-body-sm text-on-surface-variant">
+            <% for (const p of poin) { %><li class="flex gap-2.5"><%- icon('check_circle', 'text-secondary text-[18px] shrink-0 mt-0.5') %><span><%= p %></span></li><% } %>
+          </ul>
+        </section>
+      <% } %>
+      <section class="rounded-xl bg-gradient-to-br from-primary-container to-primary text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div><p class="text-title-md font-bold">Butuh bantuan darurat di jalan?</p><p class="text-body-sm text-blue-100">Roadside assistance, derek, dan bantuan mesin siaga 24/7.</p></div>
+        <div class="flex gap-2">
+          <a href="tel:<%= String(config('perusahaan.telepon_darurat')).replace(/\D/g, '') %>" class="btn bg-white text-primary hover:bg-blue-50"><%- icon('call', 'text-[18px]') %> <%= config('perusahaan.telepon_darurat') %></a>
+          <a href="https://wa.me/<%= config('perusahaan.whatsapp') %>" target="_blank" rel="noopener" class="btn bg-white/15 hover:bg-white/25">WhatsApp CS</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

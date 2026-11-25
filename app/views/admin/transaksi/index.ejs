@@ -1,0 +1,41 @@
+<%
+/* f, rows, hitung */
+const { Reservasi } = models;
+const tabs = [['', 'Semua'], ['menunggu_pembayaran', 'Belum Bayar'], ['menunggu_verifikasi', 'Verifikasi'], ['dikonfirmasi', 'Siap Diambil'], ['berjalan', 'Berjalan'], ['selesai', 'Selesai'], ['dibatalkan', 'Dibatalkan'], ['kedaluwarsa', 'Kedaluwarsa']];
+const totalSemua = Object.values(hitung).reduce((a, b) => a + b, 0);
+-%>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Reservasi & Serah Terima', sub: 'Admin.kelolaTransaksi() — pantau setiap reservasi dari pembayaran hingga pengembalian unit.' }) %>
+  <div class="card p-4 flex flex-col gap-4">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Filter status">
+        <% for (const [k, lb] of tabs) { const n = k === '' ? totalSemua : intval(hitung[k] ?? 0); %>
+          <a href="<%- url('admin/transaksi', { status: k, q: f.q }) %>" class="chip shrink-0 <%= f.status === k ? 'is-active' : '' %>"><%- lb %> <span class="text-[11px] opacity-70"><%= n %></span></a>
+        <% } %>
+      </nav>
+      <form method="get" action="<%- url('admin/transaksi') %>" class="flex items-center gap-2 bg-surface-container-low px-3 rounded-lg h-10 md:w-72">
+        <input type="hidden" name="r" value="admin/transaksi"><input type="hidden" name="status" value="<%= f.status %>">
+        <%- icon('search', 'text-outline text-[18px]') %><input name="q" value="<%= f.q %>" placeholder="Kode, plat, atau nama penyewa" class="bg-transparent outline-none w-full text-body-sm">
+      </form>
+    </div>
+    <div class="scroll-x">
+      <table class="tbl">
+        <thead><tr><th>Reservasi</th><th>Kendaraan</th><th>Penyewa</th><th>Jadwal</th><th class="text-right">Biaya Sewa</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        <% for (const r of rows) { %>
+          <tr>
+            <td class="whitespace-nowrap"><a href="<%- url('admin/transaksi/detail', { id: r.id_reservasi }) %>" class="font-bold text-primary hover:underline">#<%= r.kode_reservasi %></a></td>
+            <td><span class="font-semibold"><%= nama_kendaraan(r) %></span><span class="block text-[11px] text-gray-400"><%= r.plat_nomor %></span></td>
+            <td><%= r.nama_lengkap %></td>
+            <td class="whitespace-nowrap text-label-sm"><%= date('d/m H:i', strtotime(r.tanggal_mulai)) %> → <%= date('d/m H:i', strtotime(r.tanggal_selesai)) %><%- Reservasi.terlambat(r) ? '<span class="block text-error font-semibold">Terlambat</span>' : '' %></td>
+            <td class="text-right whitespace-nowrap"><%= rupiah(r.biaya_sewa) %></td>
+            <td><%- status_badge(r.status_reservasi) %></td>
+            <td class="text-right"><a href="<%- url('admin/transaksi/detail', { id: r.id_reservasi }) %>" class="btn-soft btn-sm"><%- ['dikonfirmasi', 'berjalan'].includes(r.status_reservasi) ? 'Proses' : 'Detail' %></a></td>
+          </tr>
+        <% } %>
+        <% if (!rows.length) { %><tr><td colspan="7" class="text-center text-on-surface-variant py-8">Tidak ada reservasi.</td></tr><% } %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,12 @@
+{
+  "files.associations": { "*.ejs": "html" },
+  "emmet.includeLanguages": { "ejs": "html" },
+  "editor.tabSize": 2,
+  "files.eol": "\n",
+  "tailwindCSS.experimental.configFile": "resources/tailwind.config.js",
+  "tailwindCSS.includeLanguages": { "ejs": "html" },
+  "sqltools.connections": [
+    { "name": "Rentify (XAMPP)", "driver": "MySQL", "server": "127.0.0.1", "port": 3306, "database": "rentify", "username": "root", "password": "" }
+  ],
+  "search.exclude": { "**/node_modules": true, "public/assets/css/app.css": true, "_php-lama": true }
+}

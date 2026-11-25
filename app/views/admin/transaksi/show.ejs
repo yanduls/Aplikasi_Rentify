@@ -1,0 +1,246 @@
+<%
+/*
+ * Manajemen Pengembalian unit (desain admin).
+ * r, t, pembayaran, antrean, odoTerakhir, preview
+ */
+const { Reservasi, Transaksi } = models;
+const a = auth_admin();
+const st = r.status_reservasi;
+const telat = Reservasi.terlambat(r);
+const kuota = intval(config('aturan.kuota_km_per_hari', 250)) * Math.max(1, intval(r.durasi_hari));
+const totalDenda = t ? Transaksi.totalDenda(t) : 0;
+const chip = st === 'berjalan' ? (telat ? ['Terlambat Kembali', 'badge-bad'] : ['Unit Sedang Disewa', 'badge-info'])
+  : st === 'selesai' ? ['Unit Tiba di Pool', 'badge-ok']
+  : st === 'dikonfirmasi' ? ['Siap Diserahkan', 'badge-info']
+  : [status_label(st), 'badge-muted'];
+const judul = st === 'dikonfirmasi' ? 'Serah Terima Awal Unit'
+  : (st === 'berjalan' || st === 'selesai') ? 'Manajemen Pengembalian Unit'
+  : 'Detail Reservasi';
+const kodeAdmin = String(a.id_admin).padStart(2, '0');
+-%>
+<div class="flex flex-col gap-6">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2 mb-1 flex-wrap">
+        <a href="<%- url('admin/transaksi') %>" class="text-label-sm text-primary hover:underline flex items-center gap-1"><%- icon('arrow_back', 'text-[16px]') %> Reservasi</a>
+        <span class="text-label-sm text-outline">•</span>
+        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-primary text-label-sm font-semibold uppercase tracking-wide">Operasional Armada</span>
+        <span class="text-label-sm text-on-surface-variant hidden sm:inline">Siklus Transaksi</span>
+      </div>
+      <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight"><%- judul %></h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="<%- url('admin/transaksi/detail', { id: r.id_reservasi }) %>" class="btn-ghost btn-sm"><%- icon('sync', 'text-[18px]') %> Refresh</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div class="xl:col-span-8 flex flex-col gap-6">
+      <!-- Banner reservasi -->
+      <div class="card p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="relative w-28 h-20 rounded-lg overflow-hidden bg-surface-container-low shrink-0">
+            <img src="<%= foto_kendaraan(r.foto_kendaraan) %>" alt="" class="w-full h-full object-cover">
+            <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-full bg-white/90 text-[10px] text-primary font-bold"><%= String(r.nama_kategori).split(' ')[0].toUpperCase() %></span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2"><span class="text-label-sm text-primary font-bold uppercase tracking-wider">#<%= r.kode_reservasi %></span><span class="badge <%- chip[1] %>"><span class="badge-dot"></span><%- chip[0] %></span></div>
+            <h2 class="text-title-md font-bold mt-0.5"><%= nama_kendaraan(r) %></h2>
+            <p class="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-body-sm text-on-surface-variant">
+              <span class="font-semibold text-on-surface">Plat: <%= r.plat_nomor %></span><span>•</span>
+              <span>Penyewa: <a href="<%- url('admin/pengguna/detail', { id: r.id_user }) %>" class="font-semibold text-on-surface hover:text-primary"><%= r.nama_lengkap %></a></span><span>•</span>
+              <span>Durasi: <%= intval(r.durasi_hari) %> Hari (<%= tgl_singkat(r.tanggal_mulai) %> – <%= tgl_singkat(r.tanggal_selesai) %>)</span>
+            </p>
+          </div>
+        </div>
+        <div class="flex md:flex-col items-center md:items-end justify-between w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-gray-100 shrink-0">
+          <span class="text-label-sm text-outline">Biaya sewa</span>
+          <span class="text-title-md text-primary font-bold"><%= rupiah(r.biaya_sewa) %></span>
+        </div>
+      </div>
+
+      <% if (st === 'dikonfirmasi') { %>
+      <!-- ============ SERAH TERIMA AWAL ============ -->
+      <form method="post" action="<%- url('admin/transaksi/ambil') %>" class="card p-5 md:p-6 flex flex-col gap-5"
+            data-confirm="Catat serah terima awal dan serahkan kunci <%= r.plat_nomor %> kepada <%= r.nama_lengkap %>?">
+        <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(r.id_reservasi) %>">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 flex-wrap">
+          <div class="flex items-center gap-2"><%- icon('key', 'text-primary text-[24px]') %><div><h3 class="text-title-md font-bold">Form Transaksi: Serah Terima Awal</h3><p class="text-body-sm text-on-surface-variant">Transaksi.catatPengambilan() — catat kondisi unit sebelum diserahkan</p></div></div>
+          <span class="px-3 py-1 rounded-full bg-surface-container text-label-sm font-semibold">Petugas: <%= a.nama %> (ADM-<%= kodeAdmin %>)</span>
+        </div>
+        <div class="flash flash-info !shadow-none"><%- icon('badge') %><p>Cocokkan KTP &amp; <%= label_sim(r.jenis_sim) %> asli penyewa (NIK <%= mask_nik(r.nik) %>) sebelum menyerahkan kunci. Jadwal ambil: <b><%= tgl(r.tanggal_mulai) %></b>.</p></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-2">
+            <label class="flex items-center gap-2 text-label-md" for="odometer_awal"><%- icon('speed', 'text-primary') %> Odometer Awal (km)</label>
+            <input id="odometer_awal" type="number" name="odometer_awal" min="0" value="<%= old('odometer_awal', odoTerakhir ?? '') %>" class="input bg-white text-title-md font-bold<%= invalid(errors, 'odometer_awal') %>" required>
+            <p class="hint"><%- odoTerakhir !== null ? 'Terakhir tercatat: ' + e(km(odoTerakhir)) : 'Belum ada riwayat odometer unit ini.' %></p><%- field_error(errors, 'odometer_awal') %>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-end gap-2 pt-3 border-t border-gray-100">
+          <button class="btn-success"><%- icon('key', 'text-[18px]') %> Catat Pengambilan &amp; Serahkan Kunci</button>
+        </div>
+      </form>
+
+      <% } else if (st === 'berjalan' && t) { %>
+      <!-- ============ INSPEKSI PENGEMBALIAN ============ -->
+      <form method="post" action="<%- url('admin/transaksi/kembali') %>" class="card p-5 md:p-6 flex flex-col gap-5"
+            data-charges data-charges-url="<%- url('admin/api/denda', { id: r.id_reservasi }) %>"
+            data-confirm="Simpan hasil inspeksi pengembalian? Reservasi akan diselesaikan dan denda dihitung.">
+        <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(r.id_reservasi) %>">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 flex-wrap">
+          <div class="flex items-center gap-2"><%- icon('fact_check', 'text-primary text-[24px]') %><div><h3 class="text-title-md font-bold">Form Transaksi: Inspeksi Serah Terima &amp; Pengembalian</h3><p class="text-body-sm text-on-surface-variant">Komparasi metrik awal vs akhir (Transaksi.catatPengembalian &amp; hitungDenda)</p></div></div>
+          <span class="px-3 py-1 rounded-full bg-surface-container text-label-sm font-semibold">Petugas: <%= a.nama %> (ADM-<%= kodeAdmin %>)</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Odometer -->
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 text-label-md"><%- icon('speed', 'text-primary') %> Pengecekan Odometer</span><span class="badge badge-ok" data-c="jarak">—</span></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="tile-white"><p class="text-label-sm text-outline">Odometer Awal</p><p class="text-title-md font-bold mt-0.5"><%= angka(t.odometer_awal) %> <span class="text-label-sm text-on-surface-variant font-normal">km</span></p></div>
+              <label class="tile-white"><span class="block text-label-sm text-outline">Odometer Akhir</span><input type="number" name="odometer_akhir" min="<%= intval(t.odometer_awal) %>" value="<%= old('odometer_akhir', String(t.odometer_awal)) %>" class="w-full text-title-md font-bold text-primary outline-none bg-transparent<%= errors.odometer_akhir !== undefined ? ' text-error' : '' %>" data-charges-input required></label>
+            </div>
+            <p class="flex items-center justify-between text-label-sm text-on-surface-variant px-1"><span>Kuota jarak: <%= intval(config('aturan.kuota_km_per_hari')) %> km/hari</span><span class="text-secondary font-semibold" data-c="jarak_info">—</span></p>
+            <%- field_error(errors, 'odometer_akhir') %>
+          </div>
+          <!-- Waktu -->
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 text-label-md"><%- icon('schedule', 'text-primary') %> Verifikasi Waktu Kembali</span><span class="badge badge-ok" data-c="telat_badge" data-c-bad="telat_bad">—</span></div>
+            <div class="flex justify-between items-center bg-white px-3 py-2 rounded-lg"><span class="text-label-sm text-outline">Jadwal Selesai</span><span class="text-label-md font-semibold"><%= tgl(r.tanggal_selesai) %></span></div>
+            <label class="flex justify-between items-center gap-2 bg-white px-3 py-2 rounded-lg"><span class="text-label-sm text-outline shrink-0">Aktual Pengembalian</span><input type="datetime-local" name="tgl_pengembalian" value="<%= old('tgl_pengembalian', date('Y-m-d\\TH:i')) %>" max="<%= date('Y-m-d\\TH:i', time() + 300) %>" class="text-label-md font-semibold outline-none bg-transparent text-right min-w-0" data-charges-input required></label>
+            <p class="flex items-center justify-between text-label-sm text-on-surface-variant px-1"><span>Selisih: <span data-c="telat">—</span> (toleransi <%= intval(config('aturan.toleransi_telat_menit')) %> mnt)</span><b class="text-secondary" data-c-tone="denda_telat">Denda: <span data-c="denda_telat">Rp 0</span></b></p>
+            <%- field_error(errors, 'tgl_pengembalian') %>
+          </div>
+          <!-- Kondisi -->
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 text-label-md"><%- icon('verified', 'text-primary') %> Kondisi Fisik Unit</span><span class="badge badge-info">Enum: kondisi_pengembalian</span></div>
+            <div class="grid grid-cols-3 gap-2">
+              <% for (const [k, lb] of [['baik', 'Baik / Mulus'], ['rusak_ringan', 'Rusak Ringan'], ['rusak_berat', 'Rusak Berat']]) { %>
+                <label><input type="radio" name="kondisi_pengembalian" value="<%- k %>" class="peer sr-only" data-charges-input data-kondisi<%- old('kondisi_pengembalian', 'baik') === k ? ' checked' : '' %>><span class="chip w-full bg-white text-[11px] px-1 h-10"><%- lb %></span></label>
+              <% } %>
+            </div>
+            <label class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-lg" data-kerusakan>
+              <span class="text-label-sm text-on-surface-variant shrink-0">Denda kerusakan (Rp)</span>
+              <input type="text" inputmode="numeric" name="denda_kerusakan" value="<%= old('denda_kerusakan', '0') %>" class="w-32 text-right text-label-md font-bold outline-none bg-transparent" data-charges-input data-rupiah>
+            </label>
+            <%- field_error(errors, 'denda_kerusakan') %>
+            <p class="flex items-center justify-between text-label-sm text-on-surface-variant px-1"><span>Denda kerusakan unit</span><b data-c="denda_rusak">Rp 0</b></p>
+          </div>
+        </div>
+
+        <!-- Ringkasan denda -->
+        <div class="rounded-xl bg-surface-container p-4 flex items-center justify-between gap-3">
+          <span class="text-title-md font-bold flex items-center gap-2"><%- icon('receipt_long', 'text-primary') %> Total Denda</span>
+          <span class="text-headline-md font-bold text-primary" data-c="total_denda">Rp 0</span>
+        </div>
+        <p class="text-label-sm text-on-surface-variant">Bila ada denda, tagihannya otomatis muncul di akun penyewa setelah inspeksi disimpan.</p>
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-2 pt-3 border-t border-gray-100">
+          <button class="btn-soft w-full sm:w-auto"><%- icon('save', 'text-[18px]') %> Simpan Data Pengembalian</button>
+        </div>
+      </form>
+
+      <% } else if (st === 'selesai' && t) {
+           const jarak = intval(t.odometer_akhir) - intval(t.odometer_awal);
+           const telatMnt = Math.max(0, Math.floor((strtotime(t.tgl_pengembalian) - strtotime(r.tanggal_selesai)) / 60)); %>
+      <!-- ============ HASIL INSPEKSI & SETTLEMENT ============ -->
+      <div class="card p-5 md:p-6 flex flex-col gap-5">
+        <div class="flex items-center justify-between gap-3 pb-3 border-b border-gray-100 flex-wrap">
+          <div class="flex items-center gap-2"><%- icon('fact_check', 'text-primary text-[24px]') %><div><h3 class="text-title-md font-bold">Berita Acara Serah Terima (BAST)</h3><p class="text-body-sm text-on-surface-variant">Diinspeksi <%= tgl(t.tgl_pengembalian) %></p></div></div>
+          <span class="px-3 py-1 rounded-full bg-surface-container text-label-sm font-semibold">Petugas: <%= t.nama_admin ?? '—' %></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-label-md"><%- icon('speed', 'text-primary') %> Odometer</span><span class="badge <%= jarak <= kuota ? 'badge-ok' : 'badge-warn' %>"><%= km(jarak) %></span></div>
+            <div class="grid grid-cols-2 gap-2"><div class="tile-white"><p class="text-label-sm text-outline">Awal</p><p class="text-title-md font-bold"><%= angka(t.odometer_awal) %> km</p></div><div class="tile-white"><p class="text-label-sm text-outline">Akhir</p><p class="text-title-md font-bold text-primary"><%= angka(t.odometer_akhir) %> km</p></div></div>
+          </div>
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-label-md"><%- icon('schedule', 'text-primary') %> Waktu Kembali</span><span class="badge <%= Number(t.denda_keterlambatan) > 0 ? 'badge-bad' : 'badge-ok' %>"><%- Number(t.denda_keterlambatan) > 0 ? 'Terlambat' : 'Tepat Waktu' %></span></div>
+            <div class="kv bg-white px-3 py-2 rounded-lg"><span>Jadwal</span><span><%= tgl(r.tanggal_selesai) %></span></div>
+            <div class="kv bg-white px-3 py-2 rounded-lg"><span>Aktual</span><span><%= tgl(t.tgl_pengembalian) %></span></div>
+            <div class="kv px-1"><span>Selisih +<%= telatMnt %> menit</span><span class="<%= Number(t.denda_keterlambatan) > 0 ? '!text-error' : '!text-secondary' %>"><%= rupiah(t.denda_keterlambatan) %></span></div>
+          </div>
+          <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-2">
+            <div class="flex items-center justify-between"><span class="flex items-center gap-2 text-label-md"><%- icon('verified', 'text-primary') %> Kondisi Fisik</span><%- status_badge(String(t.kondisi_pengembalian ?? ''), false) %></div>
+            <div class="kv bg-white px-3 py-2 rounded-lg"><span>Denda kerusakan</span><span class="<%= Number(t.denda_kerusakan) > 0 ? '!text-error' : '!text-secondary' %>"><%= rupiah(t.denda_kerusakan) %></span></div>
+            <div class="kv px-1"><span>Total biaya (sewa + denda)</span><span><%= rupiah(t.total_bayar) %></span></div>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-surface-container p-4 flex items-center justify-between gap-3">
+          <span class="text-title-md font-bold flex items-center gap-2"><%- icon('receipt_long', 'text-primary') %> Total Denda</span>
+          <span class="text-headline-md font-bold <%= totalDenda > 0 ? 'text-error' : 'text-secondary' %>"><%= rupiah(totalDenda) %></span>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-end gap-2 pt-3 border-t border-gray-100 no-print">
+          <button type="button" class="btn-ghost w-full sm:w-auto" onclick="window.print()"><%- icon('print', 'text-[18px]') %> Cetak BAST Unit</button>
+        </div>
+      </div>
+
+      <% } else { %>
+      <div class="card p-5 md:p-6 flex flex-col gap-3">
+        <h3 class="text-title-md font-bold">Status: <%= status_label(st) %></h3>
+        <% if (['menunggu_pembayaran', 'menunggu_verifikasi'].includes(st)) { %>
+          <p class="text-body-sm text-on-surface-variant">Serah terima dibuka setelah pembayaran terverifikasi. <%- st === 'menunggu_verifikasi' ? '<a class="text-primary font-semibold hover:underline" href="' + url('admin/pembayaran') + '">Buka antrean verifikasi →</a>' : 'Batas bayar: ' + e(tgl(r.batas_pembayaran)) + '.' %></p>
+        <% } else { %>
+          <p class="text-body-sm text-on-surface-variant">Reservasi ini sudah tidak aktif.</p>
+        <% } %>
+      </div>
+      <% } %>
+
+      <section class="card p-5 md:p-6">
+        <h3 class="text-title-md font-bold mb-3">Pembayaran Reservasi</h3>
+        <div class="scroll-x"><table class="tbl">
+          <thead><tr><th>Jenis</th><th>Metode</th><th>Tanggal</th><th class="text-right">Jumlah</th><th>Status</th><th>Bukti</th></tr></thead>
+          <tbody>
+          <% for (const p of pembayaran) { %>
+            <tr><td><%- p.jenis_pembayaran === 'denda' ? 'Tagihan denda' : 'Sewa' %></td><td><%= label_metode(p.metode_pembayaran) %></td><td class="whitespace-nowrap"><%= tgl(p.tgl_pembayaran) %></td><td class="text-right font-semibold whitespace-nowrap"><%= rupiah(p.jumlah_pembayaran) %></td><td><%- status_badge(p.status_pembayaran) %></td>
+              <td><%- p.bukti_pembayaran ? '<a href="' + e(file_url(p.bukti_pembayaran)) + '" target="_blank" class="text-primary hover:underline">Lihat</a>' : '—' %></td></tr>
+          <% } %>
+          </tbody>
+        </table></div>
+        <% if (['dikonfirmasi', 'menunggu_verifikasi', 'menunggu_pembayaran'].includes(st)) { %>
+          <form method="post" action="<%- url('admin/transaksi/batal') %>" class="mt-4 flex justify-end" data-confirm="Batalkan reservasi <%= r.kode_reservasi %>?">
+            <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(r.id_reservasi) %>">
+            <button class="btn-danger btn-sm"><%- icon('block', 'text-[16px]') %> Batalkan Reservasi</button>
+          </form>
+        <% } %>
+      </section>
+    </div>
+
+    <!-- Kolom kanan: antrean -->
+    <aside class="xl:col-span-4 flex flex-col gap-5 no-print">
+      <section class="card p-4 flex flex-col gap-4">
+        <div class="flex items-center justify-between"><h2 class="flex items-center gap-2 text-title-md font-bold"><%- icon('pending_actions', 'text-primary text-[22px]') %> Antrean Serah Terima</h2><span class="w-7 h-7 rounded-full bg-blue-50 text-primary text-label-sm font-bold flex items-center justify-center"><%= antrean.length %></span></div>
+        <label class="flex items-center gap-2 bg-surface-container-low px-3 py-2 rounded-lg"><%- icon('search', 'text-outline text-[18px]') %><input type="search" placeholder="Cari plat atau kode reservasi…" class="bg-transparent outline-none w-full text-body-sm placeholder:text-outline" data-filter-list="#antrean"></label>
+        <div class="flex flex-col gap-2.5" id="antrean">
+          <% for (const q of antrean) { const aktif = intval(q.id_reservasi) === intval(r.id_reservasi); const tl = Reservasi.terlambat(q);
+            const [lb, tone] = aktif ? ['Sedang Diproses', 'bg-primary text-white']
+              : q.status_reservasi === 'dikonfirmasi' ? ['Siap Diambil', 'bg-surface-container-high text-primary']
+              : q.status_reservasi === 'berjalan' && tl ? ['Terlambat', 'bg-red-50 text-red']
+              : q.status_reservasi === 'berjalan' ? ['Menunggu Inspeksi', 'bg-surface-container-high text-primary']
+              : ['Selesai', 'bg-green-50 text-secondary']; %>
+            <a href="<%- url('admin/transaksi/detail', { id: q.id_reservasi }) %>" data-filter-item="<%= (q.kode_reservasi + ' ' + q.plat_nomor + ' ' + q.nama_lengkap).toLowerCase() %>"
+               class="rounded-xl p-3 flex flex-col gap-2 transition-all <%= aktif ? 'bg-blue-50/70 border-l-4 border-primary shadow-sm' : 'bg-surface-container-low hover:bg-surface-container' %><%= q.status_reservasi === 'selesai' ? ' opacity-80' : '' %>">
+              <span class="flex items-start justify-between gap-2">
+                <span class="min-w-0"><span class="flex flex-wrap items-center gap-1.5 text-label-sm"><b class="<%= aktif ? 'text-primary' : 'text-on-surface-variant' %>">#<%= q.kode_reservasi %></b><span class="w-1.5 h-1.5 rounded-full <%= aktif ? 'bg-primary' : 'bg-outline' %>"></span><b><%= q.plat_nomor %></b></span><span class="block text-label-md font-bold mt-0.5 truncate"><%= nama_kendaraan(q) %></span></span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap <%- tone %>"><%- lb %></span>
+              </span>
+              <span class="flex items-center justify-between gap-2 text-label-sm text-on-surface-variant pt-1 border-t <%= aktif ? 'border-blue-100' : 'border-gray-100' %>">
+                <span class="truncate">Penyewa: <%= q.nama_lengkap %></span>
+                <span class="font-semibold shrink-0 <%= tl ? 'text-error' : (q.status_reservasi === 'selesai' ? 'text-secondary' : 'text-primary') %>"><%- q.status_reservasi === 'selesai' ? 'Selesai' : e(date('H:i', strtotime(q.jadwal))) + ' WIB' %></span>
+              </span>
+            </a>
+          <% } %>
+          <% if (!antrean.length) { %><p class="text-body-sm text-on-surface-variant text-center py-4">Antrean hari ini kosong.</p><% } %>
+        </div>
+        <a href="<%- url('admin/transaksi') %>" class="w-full py-2 text-center rounded-lg bg-surface-container hover:bg-surface-container-high text-label-sm text-primary font-semibold">Lihat semua reservasi</a>
+      </section>
+      <section class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
+        <p class="flex items-center gap-2 text-label-md font-bold"><%- icon('info', 'text-outline') %> Standar Operasional Prosedur</p>
+        <ul class="flex flex-col gap-2 text-body-sm text-on-surface-variant">
+          <li class="flex gap-2"><span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span>Terlambat > <%= intval(config('aturan.toleransi_telat_menit')) %> menit: per jam × <%= rupiah(r.hargaSewa_perJam) %>.</li>
+          <li class="flex gap-2"><span class="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0"></span>Unit rusak berat otomatis berstatus Perawatan.</li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>

@@ -1,0 +1,138 @@
+<%
+/* v, mulai, selesai, biaya, jadwal, unit, serupa, alasan */
+const { Kendaraan } = models;
+const legal = Kendaraan.legalitasSampai(v);
+const perawatan = v.status_kendaraan === 'perawatan';
+const bbmRek = rekomendasi_bbm(v);
+const bbmIcon = v.bahan_bakar === 'listrik' ? 'bolt' : 'local_gas_station';
+-%>
+<div class="wrap py-6 md:py-8">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+    <div class="flex items-center gap-2 flex-wrap text-label-md">
+      <a href="<%- url('katalog') %>" class="flex items-center gap-1 text-primary hover:underline"><%- icon('arrow_back', 'text-[18px]') %> Katalog</a>
+      <span class="text-gray-300">/</span>
+      <span class="text-on-surface-variant font-normal">Tahap 1 dari 3: Pilih Unit &amp; Jadwal</span>
+    </div>
+    <ol class="flex items-center gap-2 text-label-sm" aria-label="Tahapan pemesanan">
+      <li class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-container text-white"><span class="font-bold">1</span> Jadwal</li>
+      <li class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant"><span class="font-bold">2</span> Verifikasi</li>
+      <li class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface-variant"><span class="font-bold">3</span> Bayar</li>
+    </ol>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="lg:col-span-7 flex flex-col gap-6">
+      <div class="card overflow-hidden animate-fade-up">
+        <div class="relative aspect-[16/10] bg-surface-container-low">
+          <img src="<%= foto_kendaraan(v.foto_kendaraan) %>" alt="<%= nama_kendaraan(v) %>" class="w-full h-full object-cover">
+          <div class="absolute top-4 left-4 flex gap-2">
+            <span class="px-3 py-1 rounded-full bg-white/90 text-label-sm font-semibold"><%= v.nama_kategori %></span>
+            <span class="px-3 py-1 rounded-full bg-blue-50/90 text-label-sm font-bold text-primary"><%= intval(v.tahun) %></span>
+          </div>
+          <div class="absolute top-4 right-4"><%- status_badge(v.status_kendaraan) %></div>
+          <span class="absolute bottom-4 left-4 px-3 py-1.5 rounded-md bg-dark-600/85 text-white text-label-sm font-bold tracking-wide"><%= intval(unit.tersedia) %> dari <%= intval(unit.total) %> unit tersedia</span>
+        </div>
+        <div class="p-5 md:p-6 flex flex-col gap-5">
+          <div>
+            <p class="flex items-center gap-1 text-label-sm text-secondary"><%- icon(bbmIcon, 'text-[16px]') %> <%= label_bbm(v.bahan_bakar) %> • <%= label_transmisi(v.transmisi) %></p>
+            <h1 class="text-headline-md md:text-headline-lg font-bold tracking-tight mt-1"><%= nama_kendaraan(v) %></h1>
+            <p class="text-body-sm text-on-surface-variant mt-2"><%= v.deskripsi %></p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <% for (const [ic, val, lb] of [
+              ['airline_seat_recline_normal', v.kapasitas_penumpang + ' Kursi', 'Kapasitas'],
+              ['tune', label_transmisi(v.transmisi), 'Transmisi'],
+              [bbmIcon, label_bbm(v.bahan_bakar), 'Bahan bakar'],
+              ['verified_user', bulan_tahun(legal), 'Pajak & STNK s/d'],
+            ]) { %>
+              <div class="tile flex flex-col gap-1"><%- icon(ic, 'text-primary') %><span class="text-label-md"><%= val %></span><span class="text-[11px] text-gray-400"><%- lb %></span></div>
+            <% } %>
+          </div>
+          <div class="rounded-xl bg-blue-50 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-sm">
+            <div><p class="text-[11px] text-gray-400">Durasi sewa</p><p class="font-semibold"><%= intval(v.durasi_min) %> jam – <%= durasi(intval(v.durasi_max)) %></p></div>
+            <div><p class="text-[11px] text-gray-400">BBM disarankan</p><p class="font-semibold"><%= bbmRek ?? label_bbm(v.bahan_bakar) %></p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card p-5 md:p-6">
+        <h2 class="text-title-md font-bold flex items-center gap-2 mb-3"><%- icon('event_busy', 'text-primary') %> Jadwal yang sudah terpesan</h2>
+        <% if (!jadwal.length) { %>
+          <p class="text-body-sm text-on-surface-variant">Belum ada pemesanan mendatang — unit bebas dipesan.</p>
+        <% } else { %>
+          <ul class="flex flex-col gap-2">
+            <% for (const j of jadwal) { %>
+              <li class="flex items-center justify-between gap-3 tile text-body-sm">
+                <span><%= tgl(j.tanggal_mulai) %> → <%= tgl(j.tanggal_selesai) %></span><%- status_badge(j.status_reservasi) %>
+              </li>
+            <% } %>
+          </ul>
+        <% } %>
+      </div>
+    </div>
+
+    <aside class="lg:col-span-5 lg:sticky lg:top-28">
+      <form method="get" action="<%- url('checkout') %>" class="card shadow-float p-5 md:p-6 flex flex-col gap-4 animate-fade-up [animation-delay:100ms]"
+            data-quote data-quote-url="<%- url('api/harga') %>">
+        <input type="hidden" name="r" value="checkout">
+        <input type="hidden" name="id" value="<%= intval(v.id_kendaraan) %>">
+        <div class="flex items-end justify-between gap-3">
+          <div>
+            <p class="text-label-sm text-gray-400">Tarif sewa</p>
+            <p><span class="text-headline-md font-bold text-primary"><%= rupiah(v.hargaSewa_perJam) %></span><span class="text-label-sm text-gray-400"> / jam</span></p>
+          </div>
+          <span class="badge badge-ok">Paket 24 jam <%= rupiah(Kendaraan.tarifHarian(v)) %></span>
+        </div>
+        <div class="rounded-xl bg-blue-50/60 p-4 flex flex-col gap-3">
+          <p class="text-label-sm text-primary font-bold flex items-center gap-1"><%- icon('schedule', 'text-[16px]') %> Jadwal Pengambilan</p>
+<%
+          let jamPilih = Math.round((strtotime(selesai) - strtotime(mulai)) / 3600);
+          let paketDurasi = [[3, '3 Jam'], [6, '6 Jam'], [9, '9 Jam'], [12, '12 Jam'], [24, '1 Hari']];
+          for (let h = 2; h <= 14; h++) {
+            paketDurasi.push([h * 24, h + ' Hari']);
+          }
+          paketDurasi = paketDurasi.filter(([j]) => j >= intval(v.durasi_min) && j <= intval(v.durasi_max));
+          if (!paketDurasi.some(([j]) => j === jamPilih)) {
+            jamPilih = paketDurasi.some(([j]) => j === 24) ? 24 : (paketDurasi.length ? paketDurasi[0][0] : 0);
+          }
+          -%>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="bg-white rounded-lg p-2.5"><span class="block text-[11px] text-gray-400 uppercase">Mulai sewa</span>
+              <input type="datetime-local" name="mulai" value="<%= dt_input(mulai) %>" min="<%= date('Y-m-d\\TH:i') %>" class="w-full text-label-md outline-none bg-transparent" data-quote-input data-mulai required></label>
+            <label class="bg-white rounded-lg p-2.5"><span class="block text-[11px] text-gray-400 uppercase">Durasi sewa</span>
+              <select class="w-full text-label-md outline-none bg-transparent" data-durasi aria-label="Durasi sewa">
+                <% for (const [j, lb] of paketDurasi) { %><option value="<%= j %>"<%- j === jamPilih ? ' selected' : '' %>><%= lb %></option><% } %>
+              </select></label>
+          </div>
+          <input type="hidden" name="selesai" value="<%= dt_input(selesai) %>" data-quote-input data-selesai>
+          <p class="text-label-sm text-on-surface-variant">Durasi: <b class="text-on-surface" data-q="durasi"><%- biaya.jam !== undefined ? biaya.jam + ' Jam (' + durasi(biaya.jam) + ')' : '—' %></b></p>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          <div class="kv"><span>Biaya sewa <span class="block text-[11px] text-gray-400" data-q="rincian"></span></span><span data-q="subtotal"><%= biaya.subtotal !== undefined ? rupiah(biaya.subtotal) : '—' %></span></div>
+          <div class="kv text-secondary" data-q-row="diskon"<%- !biaya.diskon ? ' hidden' : '' %>><span class="!text-secondary flex items-center gap-1"><%- icon('sell', 'text-[16px]') %><span data-q="diskon_label">Diskon Long-Trip</span></span><span class="!text-secondary" data-q="diskon"><%= biaya.diskon ? '-' + rupiah(biaya.diskon) : '' %></span></div>
+          <div class="divider"></div>
+          <div class="kv"><span class="!text-on-surface font-semibold">Total pembayaran</span><span class="text-title-md !font-bold !text-primary" data-q="total"><%= biaya.total !== undefined ? rupiah(biaya.total) : '—' %></span></div>
+        </div>
+        <p class="text-label-sm flex items-start gap-1.5" data-q="pesan" aria-live="polite"></p>
+        <% if (alasan) { %>
+          <div class="flash flash-info !shadow-none"><%- icon('info') %><p class="text-label-sm"><%= alasan %> <a class="font-bold underline" href="<%- url('profil') %>">Buka profil</a></p></div>
+        <% } %>
+        <button class="btn-primary btn-lg w-full" data-quote-submit<%- perawatan ? ' disabled' : '' %>>
+          <%- perawatan ? 'Unit sedang perawatan' : (auth_user() ? 'Lanjut Verifikasi &amp; Konfirmasi' : 'Masuk untuk Memesan') %> <%- icon('arrow_forward') %>
+        </button>
+        <p class="text-center text-[11px] text-gray-400 flex items-center justify-center gap-3">
+          <span class="flex items-center gap-1"><%- icon('lock', 'text-[14px] text-secondary') %> Belum ada tagihan sampai Anda konfirmasi</span>
+        </p>
+      </form>
+    </aside>
+  </div>
+
+  <% if (serupa.length) { %>
+  <section class="mt-12">
+    <h2 class="text-headline-md font-bold mb-5">Unit serupa di <%= v.nama_kategori %></h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+      <% for (const x of serupa.slice(0, 3)) { %><%- view_partial('partials/kartu_kendaraan', { v: x }) %><% } %>
+    </div>
+  </section>
+  <% } %>
+</div>

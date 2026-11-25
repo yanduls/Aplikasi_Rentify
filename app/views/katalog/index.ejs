@@ -1,0 +1,188 @@
+<%
+/* f, rows, total, page, pages, kategori */
+const qs = {};
+if (f.mulai) qs.mulai = dt_input(f.mulai);
+if (f.selesai) qs.selesai = dt_input(f.selesai);
+const pilihKat = f.kategori.map(intval);
+const params = Object.fromEntries(Object.entries({
+  jenis: f.jenis, kategori: pilihKat.length ? pilihKat : null, transmisi: f.transmisi,
+  bbm: f.bbm, kursi: f.kursi, q: f.q, tersedia: f.tersedia ? '1' : null, urut: f.urut !== 'populer' ? f.urut : null,
+  ...qs,
+}).filter(([, val]) => val !== null && val !== '' && val !== false && val !== undefined && !(Array.isArray(val) && !val.length)));
+const dari = total ? (page - 1) * 9 + 1 : 0;
+const sampai = Math.min(total, page * 9);
+const pl = (p) => url('katalog', { ...params, hal: p });
+-%>
+<div class="wrap py-6 md:py-8">
+  <!-- Pencarian utama -->
+  <section class="card p-5 md:p-6 mb-6 animate-fade-up">
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-4">
+      <div>
+        <div class="flex flex-wrap gap-2 mb-3">
+          <span class="badge badge-info"><%- icon('verified', 'text-[14px]') %> Harga Transparan</span>
+          <span class="badge badge-ok"><%- icon('flash_on', 'text-[14px]') %> Cek Ketersediaan Real-time</span>
+        </div>
+        <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight">Sewa Motor &amp; Mobil Terpercaya</h1>
+        <p class="text-body-sm text-on-surface-variant mt-1 max-w-2xl">Armada dengan pajak &amp; STNK aktif, verifikasi identitas, dan biaya sewa yang transparan.</p>
+      </div>
+      <form method="get" action="<%- url('katalog') %>" class="seg shrink-0 self-start" aria-label="Jenis kendaraan">
+        <input type="hidden" name="r" value="katalog">
+        <% for (const [k, val] of Object.entries(qs)) { %><input type="hidden" name="<%- k %>" value="<%= val %>"><% } %>
+        <% for (const [val, ic, lb] of [['', 'apps', 'Semua'], ['mobil', 'directions_car', 'Mobil'], ['motor', 'two_wheeler', 'Motor']]) { %>
+          <button name="jenis" value="<%= val %>" class="seg-item<%= f.jenis === val ? ' is-active' : '' %>"><%- icon(ic, 'text-[18px]') %><%- lb %></button>
+        <% } %>
+      </form>
+    </div>
+    <form method="get" action="<%- url('katalog') %>" class="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-3 p-2 rounded-xl bg-surface-container-low">
+      <input type="hidden" name="r" value="katalog">
+      <input type="hidden" name="jenis" value="<%= f.jenis %>">
+      <label class="bg-white rounded-lg px-3 py-2">
+        <span class="text-[11px] text-gray-400 flex items-center gap-1"><%- icon('search', 'text-[14px]') %> Merek / model / plat</span>
+        <input name="q" value="<%= f.q %>" placeholder="mis. Innova, NMAX" class="w-full text-body-sm font-semibold outline-none bg-transparent placeholder:text-gray-300 placeholder:font-normal">
+      </label>
+      <label class="bg-white rounded-lg px-3 py-2">
+        <span class="text-[11px] text-gray-400 flex items-center gap-1"><%- icon('calendar_today', 'text-[14px]') %> Mulai Sewa</span>
+        <input type="datetime-local" name="mulai" value="<%= qs.mulai ?? '' %>" min="<%= date('Y-m-d\\TH:i') %>" class="w-full text-body-sm font-semibold outline-none bg-transparent" data-mulai>
+      </label>
+      <label class="bg-white rounded-lg px-3 py-2">
+        <span class="text-[11px] text-gray-400 flex items-center gap-1"><%- icon('event_available', 'text-[14px]') %> Selesai Sewa</span>
+        <input type="datetime-local" name="selesai" value="<%= qs.selesai ?? '' %>" min="<%= date('Y-m-d\\TH:i') %>" class="w-full text-body-sm font-semibold outline-none bg-transparent" data-selesai>
+      </label>
+      <button class="btn-primary h-auto min-h-[52px] rounded-lg px-8"><%- icon('search') %> Cari Unit Siap Pakai</button>
+    </form>
+    <% if (locals.errorPeriode) { %><p class="field-error"><%- icon('error', 'text-[14px]') %><%= errorPeriode %></p><% } %>
+    <div class="flex flex-wrap gap-x-6 gap-y-2 mt-4 text-[12px] text-on-surface-variant">
+      <span class="flex items-center gap-1"><%- icon('fact_check', 'text-[16px] text-primary') %> Unit diinspeksi tiap serah terima</span>
+      <span class="flex items-center gap-1"><%- icon('bolt', 'text-[16px] text-primary') %> Paket 24 jam = <%= intval(config('aturan.paket_harian_kali')) %>× tarif per jam</span>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6 items-start">
+    <!-- Filter -->
+    <aside>
+      <details class="lg:hidden card mb-3" data-filter-mobile>
+        <summary class="flex items-center justify-between p-4 cursor-pointer text-label-md"><span class="flex items-center gap-2"><%- icon('tune') %> Filter Pencarian</span><%- icon('expand_more') %></summary>
+      </details>
+      <form method="get" action="<%- url('katalog') %>" id="filter" class="card p-5 hidden lg:flex flex-col gap-5 lg:sticky lg:top-28" data-autosubmit>
+        <input type="hidden" name="r" value="katalog">
+        <input type="hidden" name="jenis" value="<%= f.jenis %>">
+        <input type="hidden" name="q" value="<%= f.q %>">
+        <% for (const [k, val] of Object.entries(qs)) { %><input type="hidden" name="<%- k %>" value="<%= val %>"><% } %>
+        <div class="flex items-center justify-between">
+          <h2 class="text-title-md font-bold flex items-center gap-2"><%- icon('tune', 'text-primary') %> Filter Pencarian</h2>
+          <a href="<%- url('katalog') %>" class="text-label-sm text-primary font-semibold hover:underline">Reset</a>
+        </div>
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-green-50 cursor-pointer">
+          <span><span class="block text-label-md text-on-surface">Tersedia Sekarang</span><span class="block text-[11px] text-secondary">Unit siap serah terima hari ini</span></span>
+          <input type="checkbox" name="tersedia" value="1" class="peer sr-only"<%- f.tersedia ? ' checked' : '' %>>
+          <span class="relative w-11 h-6 rounded-full bg-gray-200 peer-checked:bg-secondary transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true"></span>
+        </label>
+        <fieldset>
+          <legend class="text-label-md mb-2">Kategori Unit</legend>
+          <div class="flex flex-col gap-2">
+            <% for (const k of kategori) { if (f.jenis && k.jenis_kendaraan !== f.jenis) continue; %>
+              <label class="flex items-center gap-2.5 text-body-sm cursor-pointer">
+                <input type="checkbox" name="kategori[]" value="<%= intval(k.id_kategori) %>" class="w-4 h-4 accent-primary-container rounded"<%- pilihKat.includes(intval(k.id_kategori)) ? ' checked' : '' %>>
+                <span class="flex-1"><%= k.nama_kategori %></span><span class="text-[11px] text-gray-300"><%= intval(k.jumlah_model) %></span>
+              </label>
+            <% } %>
+          </div>
+        </fieldset>
+        <fieldset class="pt-4 border-t border-gray-100">
+          <legend class="text-label-md mb-2">Tipe Transmisi</legend>
+          <div class="grid grid-cols-3 gap-2">
+            <% for (const [val, lb] of [['', 'Semua'], ['automatic', 'Automatic'], ['manual', 'Manual']]) { %>
+              <label><input type="radio" name="transmisi" value="<%= val %>" class="peer sr-only"<%- f.transmisi === val ? ' checked' : '' %>><span class="chip w-full"><%- lb %></span></label>
+            <% } %>
+          </div>
+        </fieldset>
+        <fieldset class="pt-4 border-t border-gray-100">
+          <legend class="text-label-md mb-2">Jenis Bahan Bakar</legend>
+          <div class="flex flex-wrap gap-2">
+            <% for (const [val, lb] of [['', 'Semua'], ['bensin', 'Bensin'], ['listrik', 'Listrik (EV)'], ['diesel', 'Diesel'], ['hybrid', 'Hybrid']]) { %>
+              <label><input type="radio" name="bbm" value="<%= val %>" class="peer sr-only"<%- f.bbm === val ? ' checked' : '' %>><span class="chip"><%- lb %></span></label>
+            <% } %>
+          </div>
+        </fieldset>
+        <fieldset class="pt-4 border-t border-gray-100">
+          <legend class="text-label-md mb-2">Kapasitas Tempat Duduk</legend>
+          <div class="grid grid-cols-4 gap-2">
+            <% for (const [val, lb] of [['', 'Semua'], ['2', '2 Seat'], ['5', '4–5'], ['7', '7 Seat']]) { %>
+              <label><input type="radio" name="kursi" value="<%= val %>" class="peer sr-only"<%- f.kursi === val ? ' checked' : '' %>><span class="chip w-full px-1"><%- lb %></span></label>
+            <% } %>
+          </div>
+        </fieldset>
+        <noscript><button class="btn-primary w-full">Terapkan Filter</button></noscript>
+      </form>
+      <div class="hidden lg:block mt-4 rounded-xl bg-blue-50 p-5">
+        <p class="flex items-center gap-2 text-label-md text-primary"><%- icon('contact_support') %> Butuh bantuan memilih?</p>
+        <p class="text-body-sm text-on-surface-variant mt-2">Tim kami bisa membantu memilih unit sesuai rute dan jumlah penumpang Anda.</p>
+        <a href="https://wa.me/<%= config('perusahaan.whatsapp') %>" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-label-sm text-primary font-bold mt-3 hover:underline">Konsultasi CS WhatsApp <%- icon('arrow_forward', 'text-[16px]') %></a>
+      </div>
+    </aside>
+
+    <!-- Hasil -->
+    <section>
+      <div class="card px-5 py-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-title-md font-bold">Unit Siap Sewa</h2>
+          <span class="badge badge-info"><%= total %> Armada<%= f.mulai ? ' tersedia di periode ini' : ' Terverifikasi' %></span>
+        </div>
+        <form method="get" action="<%- url('katalog') %>" class="flex items-center gap-2" data-autosubmit>
+          <% for (const [k, val] of Object.entries(params)) { if (k === 'urut') continue; %>
+            <% for (const vv of (Array.isArray(val) ? val : [val])) { %><input type="hidden" name="<%- k + (Array.isArray(val) ? '[]' : '') %>" value="<%= vv %>"><% } %>
+          <% } %>
+          <input type="hidden" name="r" value="katalog">
+          <label for="urut" class="text-label-sm text-on-surface-variant whitespace-nowrap">Urutkan:</label>
+          <select id="urut" name="urut" class="input h-9 w-auto text-label-sm">
+            <% for (const [val, lb] of [['populer', 'Paling Populer'], ['harga_asc', 'Harga: Rendah ke Tinggi'], ['harga_desc', 'Harga: Tinggi ke Rendah'], ['terbaru', 'Tahun Armada Terbaru']]) { %>
+              <option value="<%- val %>"<%- f.urut === val ? ' selected' : '' %>><%- lb %></option>
+            <% } %>
+          </select>
+        </form>
+      </div>
+
+      <% if (f.mulai && f.selesai) { %>
+        <div class="flash flash-info mb-5"><%- icon('event_available') %><p>Menampilkan unit yang bebas pada <b><%= tgl(f.mulai) %></b> s/d <b><%= tgl(f.selesai) %></b>.</p></div>
+      <% } %>
+
+      <% if (!rows.length) { %>
+        <div class="card p-10 text-center">
+          <div class="w-16 h-16 mx-auto rounded-full bg-blue-50 text-primary flex items-center justify-center mb-3"><%- icon('search_off', 'text-[32px]') %></div>
+          <h3 class="text-title-md font-bold">Belum ada unit yang cocok</h3>
+          <p class="text-body-sm text-on-surface-variant mt-1 mb-5">Coba longgarkan filter atau ubah jadwal sewa.</p>
+          <a href="<%- url('katalog') %>" class="btn-soft">Reset Filter</a>
+        </div>
+      <% } else { %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+          <% for (const v of rows) { %><%- view_partial('partials/kartu_kendaraan', { v, qs }) %><% } %>
+        </div>
+      <% } %>
+
+      <div class="card p-5 md:p-6 mt-6 flex flex-col md:flex-row md:items-center gap-4">
+        <span class="w-12 h-12 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0"><%- icon('lock', 'text-[24px]') %></span>
+        <div class="flex-1">
+          <h3 class="text-title-md font-bold">Tanpa Biaya Tersembunyi</h3>
+          <p class="text-body-sm text-on-surface-variant">Biaya sewa dihitung otomatis sejak awal. Denda (bila ada) dicatat dari hasil inspeksi dan terlihat di transaksi Anda.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <span class="chip bg-white border border-gray-100"><%- icon('check_circle', 'text-[16px] text-secondary') %> Tanpa Potongan Tersembunyi</span>
+          <span class="chip bg-white border border-gray-100"><%- icon('receipt_long', 'text-[16px] text-primary') %> Rincian Denda Terbuka</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6">
+        <p class="text-label-sm text-on-surface-variant">Menampilkan <%= dari %>–<%= sampai %> dari <%= total %> model</p>
+        <% if (pages > 1) { %>
+        <nav class="flex items-center gap-1.5" aria-label="Halaman">
+          <a href="<%- page > 1 ? pl(page - 1) : '#' %>" class="btn-icon bg-white shadow-card<%= page <= 1 ? ' pointer-events-none opacity-40' : '' %>" aria-label="Sebelumnya"><%- icon('chevron_left') %></a>
+          <% for (let p = 1; p <= pages; p++) { %>
+            <a href="<%- pl(p) %>" class="btn-icon <%= p === page ? 'bg-primary-container text-white shadow-brand' : 'bg-white shadow-card' %>"<%- p === page ? ' aria-current="page"' : '' %>><%= p %></a>
+          <% } %>
+          <a href="<%- page < pages ? pl(page + 1) : '#' %>" class="btn-icon bg-white shadow-card<%= page >= pages ? ' pointer-events-none opacity-40' : '' %>" aria-label="Berikutnya"><%- icon('chevron_right') %></a>
+        </nav>
+        <% } %>
+      </div>
+    </section>
+  </div>
+</div>

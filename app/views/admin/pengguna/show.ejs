@@ -1,0 +1,58 @@
+<%
+/* u, riwayat */
+const exp = strtotime(u.masa_berlaku_sim) < strtotime('today');
+-%>
+<div class="flex flex-col gap-6">
+  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div>
+      <a href="<%- url('admin/pengguna') %>" class="text-label-sm text-primary hover:underline flex items-center gap-1 mb-1"><%- icon('arrow_back', 'text-[16px]') %> Validasi SIM &amp; KTP</a>
+      <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight flex flex-wrap items-center gap-3"><%= u.nama_lengkap %> <%- status_badge(u.status_akun) %></h1>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <% if (u.status_akun !== 'aktif') { %>
+        <form method="post" action="<%- url('admin/pengguna/status') %>" data-confirm="Verifikasi akun <%= u.nama_lengkap %>? Pastikan foto KTP & SIM terbaca dan data cocok."><%- csrf_field() %><input type="hidden" name="id" value="<%= intval(u.id_user) %>"><input type="hidden" name="status" value="aktif"><button class="btn-success"<%- exp ? ' disabled title="SIM sudah kedaluwarsa"' : '' %>><%- icon('verified', 'text-[18px]') %> Verifikasi Akun</button></form>
+      <% } %>
+      <% if (u.status_akun !== 'ditolak') { %>
+        <form method="post" action="<%- url('admin/pengguna/status') %>" data-confirm="Tolak verifikasi <%= u.nama_lengkap %>? Penyewa diminta memperbarui dokumen."><%- csrf_field() %><input type="hidden" name="id" value="<%= intval(u.id_user) %>"><input type="hidden" name="status" value="ditolak"><button class="btn-danger"><%- icon('close', 'text-[18px]') %> Tolak</button></form>
+      <% } %>
+      <% if (u.status_akun !== 'nonaktif') { %>
+        <form method="post" action="<%- url('admin/pengguna/status') %>" data-confirm="Nonaktifkan akun <%= u.nama_lengkap %>? Penyewa tidak bisa masuk lagi."><%- csrf_field() %><input type="hidden" name="id" value="<%= intval(u.id_user) %>"><input type="hidden" name="status" value="nonaktif"><button class="btn-ghost"><%- icon('block', 'text-[18px]') %> Nonaktifkan</button></form>
+      <% } %>
+    </div>
+  </div>
+  <% if (exp) { %><div class="flash flash-error"><%- icon('error') %><p>SIM penyewa sudah kedaluwarsa sejak <%= tgl_panjang(u.masa_berlaku_sim) %>. Tolak verifikasi dan minta penyewa memperbarui SIM.</p></div><% } %>
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <section class="xl:col-span-7 card p-5 md:p-6 flex flex-col gap-4">
+      <h2 class="text-title-md font-bold flex items-center gap-2"><%- icon('id_card', 'text-primary') %> Dokumen Identitas</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <% for (const [k, lb] of [['foto_ktp', 'Foto e-KTP'], ['foto_sim', 'Foto ' + label_sim(u.jenis_sim)]]) { %>
+          <a href="<%= file_url(u[k]) %>" target="_blank" class="rounded-xl bg-surface p-2 flex flex-col gap-2 shadow-sm group">
+            <span class="block aspect-[16/10] rounded-lg overflow-hidden bg-surface-container-high"><% if (u[k]) { %><img src="<%= file_url(u[k]) %>" alt="<%= lb %>" class="w-full h-full object-contain bg-white group-hover:scale-[1.02] transition-transform"><% } %></span>
+            <span class="flex items-center justify-between px-1 text-label-md"><%= lb %><%- icon('open_in_new', 'text-[16px] text-primary') %></span>
+          </a>
+        <% } %>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="tile"><p class="text-[11px] text-gray-400">NIK</p><p class="text-label-md font-mono tracking-wider"><%= u.nik %></p></div>
+        <div class="tile"><p class="text-[11px] text-gray-400">Nomor SIM</p><p class="text-label-md font-mono"><%= u.no_sim %></p></div>
+        <div class="tile"><p class="text-[11px] text-gray-400">Golongan SIM</p><p class="text-label-md"><%= label_sim(u.jenis_sim) %></p></div>
+        <div class="tile"><p class="text-[11px] text-gray-400">Berlaku s/d</p><p class="text-label-md <%= exp ? 'text-error' : 'text-secondary' %>"><%= tgl_panjang(u.masa_berlaku_sim) %></p></div>
+      </div>
+    </section>
+    <aside class="xl:col-span-5 flex flex-col gap-5">
+      <section class="card p-5 flex flex-col gap-3">
+        <h2 class="text-title-md font-bold">Kontak &amp; Rekening</h2>
+        <div class="kv"><span>Email</span><span class="break-all"><%= u.email %></span></div>
+        <div class="kv"><span>Telepon</span><span><%= u.no_telepon %></span></div>
+        <div class="kv items-start"><span>Alamat</span><span class="max-w-[60%]"><%= u.alamat %></span></div>
+      </section>
+      <section class="card p-5 flex flex-col gap-3">
+        <h2 class="text-title-md font-bold">Riwayat Reservasi (<%= riwayat.length %>)</h2>
+        <% for (const r of riwayat.slice(0, 8)) { %>
+          <a href="<%- url('admin/transaksi/detail', { id: r.id_reservasi }) %>" class="tile flex items-center justify-between gap-2 hover:bg-surface-container"><span class="min-w-0"><span class="block text-label-md truncate"><%= nama_kendaraan(r) %></span><span class="block text-[11px] text-gray-400">#<%= r.kode_reservasi %> • <%= tgl(r.tanggal_mulai, false) %></span></span><%- status_badge(r.status_reservasi) %></a>
+        <% } %>
+        <% if (!riwayat.length) { %><p class="text-body-sm text-on-surface-variant">Belum pernah menyewa.</p><% } %>
+      </section>
+    </aside>
+  </div>
+</div>

@@ -1,0 +1,19 @@
+<div class="w-full max-w-md mx-auto px-4">
+  <div class="card shadow-float p-6 md:p-8 flex flex-col gap-5 animate-fade-up">
+    <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center"><%- icon('lock_reset', 'text-[26px]') %></span>
+    <div><h1 class="text-headline-md font-bold">Lupa Kata Sandi</h1><p class="text-body-sm text-on-surface-variant">Masukkan email akun penyewa. Kami kirim tautan atur ulang yang berlaku 60 menit.</p></div>
+    <% if (link) { %>
+      <div class="rounded-xl bg-tertiary-fixed/60 p-4 text-label-sm text-on-tertiary-fixed-variant">
+        <p class="font-bold mb-1 flex items-center gap-1"><%- icon('developer_mode', 'text-[16px]') %> Mode lokal (tanpa server email)</p>
+        <p class="mb-2">Tautan reset ditampilkan di sini dan dicatat di log server:</p>
+        <a href="<%= link %>" class="break-all text-primary font-semibold underline"><%= link %></a>
+      </div>
+    <% } %>
+    <form method="post" action="<%- url('lupa-sandi') %>" class="flex flex-col gap-4">
+      <%- csrf_field() %>
+      <div><label class="label" for="email">Alamat Email</label><div class="field"><%- icon('alternate_email') %><input id="email" name="email" type="email" value="<%- old('email') %>" class="input h-12<%= invalid(errors, 'email') %>" required autofocus></div><%- field_error(errors, 'email') %></div>
+      <button class="btn-primary btn-lg w-full">Kirim Tautan Atur Ulang</button>
+    </form>
+    <a href="<%- url('login') %>" class="text-center text-label-md text-primary hover:underline">← Kembali ke halaman masuk</a>
+  </div>
+</div>

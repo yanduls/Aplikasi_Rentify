@@ -1,0 +1,105 @@
+<%
+/* rows, titik, basi, pusat */
+const adaLokasi = titik.length;
+-%>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  #peta-armada { height: 560px; z-index: 0; }
+  .pin-armada { width: 34px; height: 34px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; color: #fff; background: #0052cc; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
+  .pin-armada.is-basi { background: #7f5100; }
+  .pin-armada .material-symbols-outlined { font-size: 18px; }
+  .leaflet-popup-content { font-family: 'Plus Jakarta Sans', sans-serif; margin: 12px 14px; }
+</style>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Lokasi Armada', eyebrow: 'Operasional Armada',
+      sub: 'Titik lokasi <b>terakhir</b> yang dikirim GPS tracker untuk unit yang sedang disewa. Peta tidak bergerak otomatis — tekan Muat Ulang untuk mengambil data terbaru.',
+      aksi: '<a href="' + url('admin/lokasi') + '" class="btn-ghost btn-sm w-fit">' + icon('sync', 'text-[18px]') + ' Muat Ulang</a>' }) %>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+    <section class="card overflow-hidden lg:col-span-2">
+      <div id="peta-armada" aria-label="Peta lokasi kendaraan yang sedang disewa"></div>
+    </section>
+
+    <section class="card p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-title-md font-semibold">Unit Disewa</h2>
+        <span class="badge badge-info"><%= adaLokasi %> / <%= rows.length %> terpetakan</span>
+      </div>
+      <% if (!rows.length) { %>
+        <p class="text-body-sm text-on-surface-variant">Tidak ada kendaraan yang sedang disewa.</p>
+      <% } %>
+      <% for (const v of rows) {
+          const punya = v.lokasi_lat !== null && v.lokasi_lng !== null;
+          const lama = punya && (strtotime(String(v.lokasi_diperbarui ?? '')) || 0) < time() - basi * 60; %>
+        <button type="button" class="rounded-xl p-3 bg-surface-container-low hover:bg-surface-container transition-colors text-left flex flex-col gap-1<%= punya ? '' : ' opacity-80' %>"<%- punya ? ' data-fokus="' + intval(v.id_kendaraan) + '"' : ' disabled' %>>
+          <span class="flex items-center justify-between gap-2">
+            <span class="font-bold text-label-md"><%= nama_kendaraan(v) %></span>
+            <span class="px-2 py-0.5 rounded-md bg-dark-600/85 text-white text-[11px] font-bold"><%= v.plat_nomor %></span>
+          </span>
+          <span class="text-label-sm text-on-surface-variant"><%= v.nama_lengkap %> • #<%= v.kode_reservasi %></span>
+          <% if (!punya) { %>
+            <span class="text-[12px] text-red flex items-center gap-1"><%- icon('location_off', 'text-[16px]') %> Belum ada lokasi<%- v.gps_device_id ? '' : ' • tracker belum diatur' %></span>
+          <% } else { %>
+            <span class="text-[12px] flex items-center gap-1 <%= lama ? 'text-tertiary font-semibold' : 'text-secondary' %>"><%- icon(lama ? 'history' : 'location_on', 'text-[16px]') %> <%- lama ? 'Belum diperbarui sejak' : 'Diperbarui' %> <%= tgl(v.lokasi_diperbarui) %></span>
+          <% } %>
+        </button>
+      <% } %>
+      <p class="text-[11px] text-gray-400 mt-auto pt-2">Lokasi lebih tua dari <%= basi %> menit ditandai warna oranye.</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  var titik = <%- json(titik) %>;
+  var pusat = <%- JSON.stringify(pusat.map(Number)) %>;
+  var el = document.getElementById('peta-armada');
+  if (!window.L) {
+    el.innerHTML = '<p style="padding:16px">Peta gagal dimuat. Periksa koneksi internet.</p>';
+    return;
+  }
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  };
+  var peta = L.map(el).setView(pusat, 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(peta);
+
+  var penanda = {};
+  titik.forEach(function (t) {
+    var ikon = L.divIcon({
+      className: '',
+      html: '<span class="pin-armada' + (t.basi ? ' is-basi' : '') + '"><span class="material-symbols-outlined">' + (t.jenis === 'motor' ? 'two_wheeler' : 'directions_car') + '</span></span>',
+      iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -18]
+    });
+    penanda[t.id] = L.marker([t.lat, t.lng], { icon: ikon, title: t.plat }).addTo(peta).bindPopup(
+      '<b>' + esc(t.nama) + '</b> · ' + esc(t.plat) +
+      '<br>Penyewa: ' + esc(t.penyewa) + ' (#' + esc(t.kode) + ')' +
+      '<br>Jadwal kembali: ' + esc(t.kembali) +
+      '<br><span style="color:' + (t.basi ? '#7f5100' : '#006d3e') + '">Lokasi terakhir: ' + esc(t.waktu) + '</span>' +
+      '<br><a href="' + esc(t.detail) + '">Lihat reservasi →</a>' +
+      ' · <a href="https://www.google.com/maps?q=' + t.lat + ',' + t.lng + '" target="_blank" rel="noopener">Google Maps</a>'
+    );
+  });
+
+  if (titik.length > 1) {
+    peta.fitBounds(L.latLngBounds(titik.map(function (t) { return [t.lat, t.lng]; })), { padding: [40, 40] });
+  } else if (titik.length === 1) {
+    peta.setView([titik[0].lat, titik[0].lng], 15);
+  }
+
+  document.querySelectorAll('[data-fokus]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var m = penanda[b.getAttribute('data-fokus')];
+      if (m) {
+        peta.setView(m.getLatLng(), 16);
+        m.openPopup();
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+})();
+</script>

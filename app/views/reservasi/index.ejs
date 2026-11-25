@@ -1,0 +1,71 @@
+<%
+/* tab, rows, semua */
+const hit = (st) => semua.filter((r) => st.includes(r.status_reservasi)).length;
+// kunci '' (bukan null) sama seperti array PHP sebelumnya
+const tabs = [['', 'Semua', semua.length], ['aktif', 'Aktif', hit(['menunggu_pembayaran', 'menunggu_verifikasi', 'dikonfirmasi', 'berjalan'])], ['selesai', 'Selesai', hit(['selesai'])], ['batal', 'Dibatalkan', hit(['dibatalkan', 'kedaluwarsa'])]];
+const u = auth_user();
+-%>
+<div class="wrap py-6 md:py-8">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+    <div>
+      <span class="eyebrow mb-2"><%- icon('history', 'text-[16px]') %> Riwayat Penyewaan</span>
+      <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight">Reservasi Saya</h1>
+      <p class="text-body-sm text-on-surface-variant mt-1">Pantau pembayaran, jadwal serah terima, dan tagihan setiap pesanan.</p>
+    </div>
+    <a href="<%- url('katalog') %>" class="btn-primary w-fit"><%- icon('add', 'text-[20px]') %> Sewa Kendaraan</a>
+  </div>
+
+  <% if (u.status_akun !== 'aktif') { %>
+    <div class="flash <%= u.status_akun === 'ditolak' ? 'flash-error' : 'flash-info' %> mb-5">
+      <%- icon(u.status_akun === 'ditolak' ? 'error' : 'hourglass_top') %>
+      <p><%- u.status_akun === 'ditolak' ? 'Verifikasi dokumen Anda ditolak. Perbarui foto KTP/SIM agar bisa memesan.' : 'Akun Anda sedang diverifikasi admin (KTP & SIM). Anda bisa memesan setelah akun terverifikasi.' %>
+        <a href="<%- url('profil') %>#dokumen" class="font-bold underline">Lihat profil</a></p>
+    </div>
+  <% } %>
+
+  <nav class="flex gap-2 overflow-x-auto pb-1 mb-5" aria-label="Filter reservasi">
+    <% for (const [k, lb, n] of tabs) { %>
+      <a href="<%- url('reservasi', { tab: k }) %>" class="chip shrink-0 h-10 px-4 <%= tab === k ? 'is-active' : 'bg-white shadow-card' %>"><%- lb %> <span class="text-[11px] px-1.5 rounded-full <%= tab === k ? 'bg-primary-container text-white' : 'bg-surface-container' %>"><%= n %></span></a>
+    <% } %>
+  </nav>
+
+  <% if (!rows.length) { %>
+    <div class="card p-10 text-center">
+      <div class="w-16 h-16 mx-auto rounded-full bg-blue-50 text-primary flex items-center justify-center mb-3"><%- icon('directions_car', 'text-[32px]') %></div>
+      <h2 class="text-title-md font-bold">Belum ada reservasi di sini</h2>
+      <p class="text-body-sm text-on-surface-variant mt-1 mb-5">Pilih motor atau mobil dari katalog untuk memulai.</p>
+      <a href="<%- url('katalog') %>" class="btn-primary">Buka Katalog</a>
+    </div>
+  <% } else { %>
+    <div class="flex flex-col gap-4">
+      <% for (const r of rows) { const detail = url('reservasi/detail', { kode: r.kode_reservasi });
+           const adaTagihan = intval(r.tagihan_terbuka) > 0 && !['dibatalkan', 'kedaluwarsa'].includes(r.status_reservasi); %>
+        <article class="card card-hover p-4 md:p-5 grid grid-cols-1 md:grid-cols-[160px_1fr_auto] gap-4 items-center reveal">
+          <a href="<%- detail %>" class="block aspect-[16/10] md:aspect-[4/3] rounded-lg overflow-hidden bg-surface-container-low" tabindex="-1" aria-hidden="true"><img src="<%= foto_kendaraan(r.foto_kendaraan) %>" alt="" class="w-full h-full object-cover" loading="lazy"></a>
+          <div class="min-w-0 flex flex-col gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-label-sm text-primary font-bold tracking-wider">#<%= r.kode_reservasi %></span>
+              <%- status_badge(r.status_reservasi) %>
+              <% if (adaTagihan) { %><span class="badge badge-bad"><%- icon('priority_high', 'text-[14px]') %> Ada tagihan</span><% } %>
+            </div>
+            <h2 class="text-title-md font-bold"><a href="<%- detail %>" class="hover:text-primary"><%= nama_kendaraan(r) %></a> <span class="text-label-sm text-gray-400 font-normal"><%= r.plat_nomor %></span></h2>
+            <p class="flex flex-wrap items-center gap-x-4 gap-y-1 text-body-sm text-on-surface-variant">
+              <span class="flex items-center gap-1"><%- icon('calendar_today', 'text-[16px] text-primary') %> <%= tgl(r.tanggal_mulai) %> → <%= tgl(r.tanggal_selesai) %></span>
+            </p>
+            <div class="flex flex-wrap gap-x-5 gap-y-1 text-label-sm">
+              <span class="text-on-surface-variant">Sewa <b class="text-on-surface"><%= rupiah(r.biaya_sewa) %></b></span>
+            </div>
+          </div>
+          <div class="flex md:flex-col gap-2 md:items-end">
+            <% if (adaTagihan) { %>
+              <a href="<%- detail %>" class="btn-primary btn-sm"><%- icon('payments', 'text-[16px]') %> Bayar Sekarang</a>
+              <% if (r.status_reservasi === 'menunggu_pembayaran') { %><span class="text-[11px] text-error font-mono" data-countdown="<%= date('c', strtotime(r.batas_pembayaran)) %>" data-overdue-text="Kedaluwarsa"></span><% } %>
+            <% } else { %>
+              <a href="<%- detail %>" class="btn-soft btn-sm">Lihat Detail <%- icon('arrow_forward', 'text-[16px]') %></a>
+            <% } %>
+          </div>
+        </article>
+      <% } %>
+    </div>
+  <% } %>
+</div>

@@ -1,0 +1,9 @@
+<%# Judul halaman admin. Data: judul, sub (HTML), eyebrow, aksi (HTML) -%>
+<div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2 mb-1"><span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-primary text-label-sm font-semibold uppercase tracking-wide"><%= locals.eyebrow ?? 'Operasional Armada' %></span></div>
+    <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight"><%= judul %></h1>
+    <% if (locals.sub) { %><p class="text-body-sm text-on-surface-variant mt-1"><%- sub %></p><% } %>
+  </div>
+  <%- locals.aksi ?? '' %>
+</div>

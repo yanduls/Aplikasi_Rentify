@@ -1,0 +1,117 @@
+<%
+const u = auth_user();
+const navUser = [
+  ['katalog', 'Katalog Kendaraan', ['katalog', 'kendaraan', 'checkout']],
+  ['reservasi', 'Reservasi Saya', ['reservasi']],
+  ['bantuan', 'Ketentuan & Syarat', ['bantuan']],
+];
+const navTamu = [
+  ['home', 'Beranda', ['home']],
+  ['katalog', 'Katalog Kendaraan', ['katalog', 'kendaraan']],
+  ['cara-kerja', 'Cara Kerja', []],
+  ['bantuan', 'Ketentuan', ['bantuan']],
+];
+const nav = u ? navUser : navTamu;
+const href = (r) => r === 'cara-kerja' ? url('home') + '#cara-kerja' : url(r);
+const qCari = typeof input('q') === 'string' ? input('q') : '';
+-%>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= locals.title ? title + ' · Rentify' : 'Rentify — Sewa Motor & Mobil Mudah dan Transparan' %></title>
+<meta name="description" content="Rentify: sewa motor & mobil dengan verifikasi SIM/KTP dan biaya yang transparan.">
+<link rel="icon" href="<%- asset('assets/img/favicon.svg') %>" type="image/svg+xml">
+<link rel="stylesheet" href="<%- asset('assets/css/fonts.css') %>">
+<link rel="stylesheet" href="<%- asset('assets/css/app.css') %>">
+</head>
+<body class="min-h-screen flex flex-col">
+<a href="#konten" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] btn-primary">Lewati ke konten</a>
+
+<header class="sticky top-0 z-50 bg-white/95 backdrop-blur-xl border-b border-border-header shadow-[0_2px_8px_rgba(0,31,62,0.06)]">
+  <div class="h-16 lg:h-20 wrap flex items-center justify-between gap-3">
+    <div class="flex items-center gap-5 shrink-0">
+      <a href="<%- url('home') %>" aria-label="Beranda Rentify"><%- logo(u ? 'Fintech Mobility' : 'Mobility') %></a>
+      <% if (u) { %>
+      <div class="hidden 2xl:flex items-center p-1 bg-gray-50 rounded-full border border-gray-100">
+        <span class="px-3 py-1 rounded-full bg-white shadow-sm text-label-sm text-primary font-semibold">Mode Pelanggan</span>
+        <a class="px-3 py-1 rounded-full text-label-sm text-on-surface-variant hover:text-on-surface" href="<%- url('admin') %>">Admin Portal</a>
+      </div>
+      <% } %>
+    </div>
+
+    <% if (u) { %>
+    <form action="<%- url('katalog') %>" method="get" class="hidden 2xl:flex items-center flex-1 max-w-[220px]" role="search">
+      <input type="hidden" name="r" value="katalog">
+      <label class="relative w-full">
+        <span class="sr-only">Cari kendaraan</span>
+        <%- icon('search', 'absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-[18px]') %>
+        <input name="q" value="<%= qCari %>" class="w-full h-10 pl-9 pr-3 rounded-lg border border-gray-200 bg-white text-body-sm placeholder:text-gray-300 focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20" placeholder="Cari mobil atau motor…">
+      </label>
+    </form>
+    <% } %>
+
+    <nav class="hidden lg:flex items-center gap-6 shrink-0" aria-label="Navigasi utama">
+      <% for (const [r, label, act] of nav) { const on = act.length && active_route(...act); %>
+        <a href="<%- href(r) %>" class="nav-link flex items-center gap-1.5<%= on ? ' is-active' : '' %>"<%- on ? ' aria-current="page"' : '' %>>
+          <%= label %><% if (r === 'reservasi' && tindakan) { %><span class="w-2 h-2 rounded-full bg-red" title="<%= tindakan %> tagihan menunggu"></span><% } %>
+        </a>
+      <% } %>
+    </nav>
+
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <% if (u) { %>
+        <details class="relative" data-dropdown>
+          <summary class="flex items-center gap-2.5 cursor-pointer rounded-full pl-1 pr-1 py-1 hover:bg-surface-container-low">
+            <span class="hidden md:flex flex-col text-right leading-tight">
+              <span class="text-label-sm font-semibold text-on-surface"><%= u.nama_lengkap %></span>
+              <% if (u.status_akun === 'aktif') { %>
+                <span class="text-[11px] text-secondary font-medium flex items-center justify-end gap-0.5"><%- icon('verified', 'text-[13px] fill') %> KTP &amp; <%= label_sim(u.jenis_sim) %></span>
+              <% } else { %>
+                <span class="text-[11px] text-tertiary font-medium flex items-center justify-end gap-0.5"><%- icon('hourglass_top', 'text-[13px]') %> <%= status_label(u.status_akun) %></span>
+              <% } %>
+            </span>
+            <span class="w-9 h-9 rounded-full bg-primary-container text-white flex items-center justify-center text-label-sm font-bold ring-2 ring-blue-50"><%= initials(u.nama_lengkap) %></span>
+          </summary>
+          <div class="absolute right-0 mt-2 w-60 card p-2 shadow-float z-50">
+            <p class="px-3 pt-2 pb-1 text-label-sm text-gray-400 truncate"><%= u.email %></p>
+            <a class="side-link" href="<%- url('profil') %>"><%- icon('person') %> Profil &amp; Dokumen</a>
+            <a class="side-link" href="<%- url('reservasi') %>"><%- icon('receipt_long') %> Reservasi Saya</a>
+            <div class="divider my-1"></div>
+            <form method="post" action="<%- url('keluar') %>"><%- csrf_field() %><button class="side-link w-full text-red"><%- icon('logout') %> Keluar</button></form>
+          </div>
+        </details>
+      <% } else { %>
+        <span class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-50 text-secondary text-label-sm font-medium"><%- icon('verified_user', 'text-[16px]') %> Dana Terproteksi Kustodian</span>
+        <a href="<%- url('login') %>" class="hidden sm:inline-flex btn-ghost h-10">Masuk</a>
+        <a href="<%- url('daftar') %>" class="btn-primary h-10 px-4">Daftar<span class="hidden sm:inline"> Sekarang</span></a>
+      <% } %>
+      <button type="button" class="lg:hidden btn-icon bg-surface-container-low text-on-surface" data-menu-toggle aria-controls="menu-seluler" aria-expanded="false" aria-label="Buka menu"><%- icon('menu') %></button>
+    </div>
+  </div>
+  <div id="menu-seluler" class="lg:hidden border-t border-border-header bg-white" hidden>
+    <nav class="wrap py-3 flex flex-col gap-1" aria-label="Navigasi seluler">
+      <% for (const [r, label, act] of nav) { const on = act.length && active_route(...act); %>
+        <a href="<%- href(r) %>" class="side-link<%= on ? ' is-active' : '' %>"><%= label %>
+          <% if (r === 'reservasi' && tindakan) { %><span class="side-count"><%= tindakan %></span><% } %></a>
+      <% } %>
+      <% if (!u) { %>
+        <a href="<%- url('login') %>" class="side-link"><%- icon('login') %> Masuk</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+
+<%- view_flashes(locals.flashes || []) %>
+
+<main id="konten" class="flex-1">
+<%- content %>
+</main>
+
+<%- view_partial('partials/footer') %>
+<%- view_partial('partials/confirm') %>
+<div class="toast" id="toast" role="status" aria-live="polite"><%- icon('check_circle', 'text-secondary-fixed text-[22px]') %><span id="toast-text"></span></div>
+<script src="<%- asset('assets/js/app.js') %>" defer></script>
+</body>
+</html>

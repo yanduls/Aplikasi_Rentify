@@ -1,0 +1,14 @@
+<%
+const judul = { 403: 'Akses ditolak', 404: 'Halaman tidak ditemukan', 405: 'Metode tidak diizinkan', 419: 'Sesi kedaluwarsa', 500: 'Terjadi kesalahan' }[status] || 'Terjadi kesalahan';
+const ikon = { 403: 'lock', 404: 'explore_off', 419: 'history', 500: 'error' }[status] || 'error';
+-%>
+<div class="card shadow-float p-8 md:p-10 max-w-lg w-full text-center">
+  <div class="w-16 h-16 mx-auto rounded-full bg-blue-50 text-primary flex items-center justify-center mb-4"><%- icon(ikon, 'text-[32px]') %></div>
+  <p class="text-label-sm font-semibold text-primary tracking-wider">KODE <%= intval(status) %></p>
+  <h1 class="text-headline-md font-bold mt-1 mb-2"><%= judul %></h1>
+  <p class="text-body-sm text-on-surface-variant mb-6"><%= message %></p>
+  <div class="flex flex-col sm:flex-row gap-2 justify-center">
+    <a href="javascript:history.back()" class="btn-ghost"><%- icon('arrow_back', 'text-[18px]') %> Kembali</a>
+    <a href="<%- url('home') %>" class="btn-primary">Ke Beranda</a>
+  </div>
+</div>

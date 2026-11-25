@@ -1,0 +1,37 @@
+<% /* rows, edit */ -%>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Kategori Kendaraan', eyebrow: 'Master Data', sub: 'Kategori.tambahKategori() / ubahKategori() / hapusKategori() / tampilkanKategori()' }) %>
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <section class="xl:col-span-8 card p-4">
+      <div class="scroll-x"><table class="tbl">
+        <thead><tr><th>Nama Kategori</th><th>Jenis</th><th>Kendaraan Aktif</th><th>Dikelola</th><th></th></tr></thead>
+        <tbody>
+        <% for (const k of rows) { %>
+          <tr class="<%= edit && intval(edit.id_kategori) === intval(k.id_kategori) ? 'bg-blue-50/60' : '' %>">
+            <td class="font-semibold"><%= k.nama_kategori %></td>
+            <td><span class="badge <%= k.jenis_kendaraan === 'mobil' ? 'badge-info' : 'badge-ok' %>"><%- icon(k.jenis_kendaraan === 'mobil' ? 'directions_car' : 'two_wheeler', 'text-[14px]') %> <%- ucfirst(k.jenis_kendaraan) %></span></td>
+            <td><%= intval(k.jumlah_kendaraan) %> unit</td>
+            <td class="text-label-sm text-on-surface-variant"><%= k.nama_admin ?? '—' %></td>
+            <td class="text-right whitespace-nowrap">
+              <a href="<%- url('admin/kategori', { edit: k.id_kategori }) %>" class="btn-soft btn-sm"><%- icon('edit', 'text-[16px]') %> Ubah</a>
+              <form method="post" action="<%- url('admin/kategori/hapus') %>" class="inline" data-confirm="Hapus kategori <%= k.nama_kategori %>?"><%- csrf_field() %><input type="hidden" name="id" value="<%= intval(k.id_kategori) %>"><button class="btn-icon w-9 h-9 bg-red-50 text-red hover:bg-red/10 align-middle" aria-label="Hapus"><%- icon('delete', 'text-[18px]') %></button></form>
+            </td>
+          </tr>
+        <% } %>
+        </tbody>
+      </table></div>
+    </section>
+    <form method="post" action="<%- url('admin/kategori/simpan') %>" class="xl:col-span-4 card p-5 flex flex-col gap-4">
+      <%- csrf_field() %>
+      <% if (edit) { %><input type="hidden" name="id_kategori" value="<%= intval(edit.id_kategori) %>"><% } %>
+      <h2 class="text-title-md font-bold"><%= edit ? 'Ubah Kategori' : 'Tambah Kategori' %></h2>
+      <div><label class="label" for="nama_kategori">Nama Kategori <span class="req">*</span></label><input id="nama_kategori" name="nama_kategori" value="<%- old('nama_kategori', edit ? edit.nama_kategori : '') %>" maxlength="80" class="input<%= invalid(errors, 'nama_kategori') %>" required><%- field_error(errors, 'nama_kategori') %></div>
+      <div><span class="label">Jenis Kendaraan <span class="req">*</span></span>
+        <div class="grid grid-cols-2 gap-2">
+          <% for (const j of ['mobil', 'motor']) { %><label><input type="radio" name="jenis_kendaraan" value="<%- j %>" class="peer sr-only"<%- old('jenis_kendaraan', edit ? edit.jenis_kendaraan : 'mobil') === j ? ' checked' : '' %>><span class="chip w-full h-11"><%- icon(j === 'mobil' ? 'directions_car' : 'two_wheeler', 'text-[18px]') %> <%- ucfirst(j) %></span></label><% } %>
+        </div></div>
+      <button class="btn-primary w-full"><%- icon('save', 'text-[18px]') %> <%= edit ? 'Simpan Perubahan' : 'Tambah Kategori' %></button>
+      <% if (edit) { %><a href="<%- url('admin/kategori') %>" class="btn-ghost w-full">Batal</a><% } %>
+    </form>
+  </div>
+</div>

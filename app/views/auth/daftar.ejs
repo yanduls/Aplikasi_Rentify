@@ -1,0 +1,99 @@
+<%
+const f = (name, label, ic, type = 'text', ph = '', extra = '') => {
+  return '<div><label class="label" for="' + name + '">' + label + ' <span class="req">*</span></label><div class="field">' + icon(ic)
+    + '<input id="' + name + '" name="' + name + '" type="' + type + '" value="' + (type === 'password' ? '' : old(name)) + '" placeholder="' + e(ph) + '" class="input' + invalid(errors, name) + (type === 'password' ? ' pr-10' : '') + '" required ' + extra + '>'
+    + (type === 'password' ? '<button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-400" data-toggle-password="' + name + '" aria-label="Tampilkan kata sandi">' + icon('visibility') + '</button>' : '')
+    + '</div>' + field_error(errors, name) + '</div>';
+};
+const simLama = old('jenis_sim', 'A');
+-%>
+<div class="w-full max-w-5xl mx-auto px-4 md:px-8">
+  <div class="text-center max-w-2xl mx-auto mb-8 animate-fade-up">
+    <span class="eyebrow mb-3 shadow-sm"><%- icon('security', 'text-[18px]') %> Pendaftaran Terintegrasi &amp; Terenkripsi</span>
+    <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight">Daftar Akun Rentify Baru</h1>
+    <p class="text-body-md text-gray-400 mt-1">Lengkapi data satu kali untuk kemudahan sewa armada kapan saja tanpa antre verifikasi manual di gerai.</p>
+  </div>
+
+  <div class="card p-3 md:p-4 mb-6 sticky top-2 z-30 max-w-2xl mx-auto w-full" data-stepper>
+    <div class="grid grid-cols-2 gap-2 md:gap-4">
+      <% [['akun', 'Data Akun & Kontak'], ['identitas', 'Identitas & Lisensi SIM']].forEach(([id, lb], i) => { %>
+        <a href="#<%- id %>" class="flex items-center justify-center gap-2 p-2 rounded-lg transition-all<%= i === 0 ? ' bg-blue-50' : '' %>" data-step="<%- id %>">
+          <span class="step-dot <%= i === 0 ? 'bg-primary-container text-white shadow-sm' : 'bg-gray-100 text-gray-400' %>"><%= i + 1 %></span>
+          <span class="min-w-0 hidden sm:block"><span class="block text-label-sm font-semibold uppercase tracking-wider <%= i === 0 ? 'text-primary' : 'text-gray-400' %>">Tahap <%= i + 1 %></span><span class="block text-body-sm font-semibold truncate <%= i === 0 ? '' : 'text-gray-400' %>"><%- lb %></span></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+
+  <form method="post" action="<%- url('daftar') %>" enctype="multipart/form-data" class="flex flex-col gap-6" novalidate>
+    <%- csrf_field() %>
+    <section id="akun" class="card p-5 md:p-6 scroll-mt-28" data-section>
+      <div class="flex items-center gap-3 mb-5">
+        <span class="w-9 h-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center"><%- icon('badge') %></span>
+        <div><h2 class="text-title-md">1. Data Akun &amp; Kontak Utama</h2><p class="text-body-sm text-gray-400">Informasi profil dasar dan kredensial akses Rentify Anda</p></div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-2"><%- f('nama_lengkap', 'Nama Lengkap (Sesuai KTP)', 'person', 'text', 'Contoh: Raden Surya Wicaksana', 'autocomplete="name"') %></div>
+        <%- f('email', 'Alamat Email Aktif', 'mail', 'email', 'nama@email.com', 'autocomplete="email"') %>
+        <%- f('no_telepon', 'Nomor WhatsApp / Seluler', 'call', 'tel', '081234567890', 'autocomplete="tel"') %>
+        <%- f('password', 'Kata Sandi Akun', 'lock', 'password', 'Minimal 8 karakter', 'minlength="8" autocomplete="new-password"') %>
+        <%- f('password_confirmation', 'Konfirmasi Kata Sandi', 'lock_reset', 'password', 'Ulangi kata sandi', 'autocomplete="new-password"') %>
+        <div class="md:col-span-2"><label class="label" for="alamat">Alamat Lengkap Domisili Saat Ini <span class="req">*</span></label>
+          <textarea id="alamat" name="alamat" rows="2" class="input<%= invalid(errors, 'alamat') %>" placeholder="Nama jalan, nomor rumah, RT/RW, kelurahan, kecamatan, kota, kode pos" required><%- old('alamat') %></textarea><%- field_error(errors, 'alamat') %></div>
+      </div>
+    </section>
+
+    <section id="identitas" class="card p-5 md:p-6 scroll-mt-28" data-section>
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3">
+          <span class="w-9 h-9 rounded-lg bg-blue-50 text-primary flex items-center justify-center"><%- icon('id_card') %></span>
+          <div><h2 class="text-title-md">2. Verifikasi Legalitas Mengemudi (KTP &amp; SIM)</h2><p class="text-body-sm text-gray-400">Dokumen diperiksa admin sebelum pemesanan pertama</p></div>
+        </div>
+        <span class="badge badge-ok w-fit"><%- icon('verified_user', 'text-[14px]') %> Disimpan privat</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <%- f('nik', 'NIK (Nomor Induk Kependudukan 16 Digit)', 'pin', 'text', '3273xxxxxxxxxxxx', 'inputmode="numeric" maxlength="16" pattern="[0-9]{16}"') %>
+        <div>
+          <span class="label">Kategori Izin Mengemudi (Jenis SIM) <span class="req">*</span></span>
+          <div class="grid grid-cols-3 gap-2">
+            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'Keduanya']]) { %>
+              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- simLama === k ? ' checked' : '' %>><span class="chip w-full flex-col h-11 py-1 gap-0 text-[11px]"><%- icon(ic, 'text-[18px]') %><%- lb %></span></label>
+            <% } %>
+          </div><%- field_error(errors, 'jenis_sim') %>
+        </div>
+        <%- f('no_sim', 'Nomor Surat Izin Mengemudi (No. SIM)', 'featured_play_list', 'text', 'Contoh: 12345678901234 (14 digit)', 'inputmode="numeric" maxlength="14" pattern="[0-9]{14}" data-digits="14" data-digits-msg="No. SIM harus 14 digit"') %>
+        <%- f('masa_berlaku_sim', 'Masa Berlaku SIM Hingga', 'calendar_today', 'date', '', 'min="' + date('Y-m-d') + '"') %>
+        <% for (const [k, lb, ic, t1, t2] of [['foto_ktp', 'Unggah Foto Asli e-KTP', 'contact_emergency', 'Pilih file atau seret foto KTP ke sini', 'Format JPG, PNG, atau WEBP (maks. 5 MB)'], ['foto_sim', 'Unggah Foto Asli Lisensi SIM', 'assignment_ind', 'Pilih file atau seret foto SIM ke sini', 'Pastikan nama dan tanggal kedaluwarsa terbaca jelas']]) { %>
+          <div>
+            <span class="label"><%- lb %> <span class="req">*</span></span>
+            <label class="dropzone min-h-[140px]<%= errors[k] !== undefined ? ' !border-error/50' : '' %>" data-dropzone>
+              <input type="file" name="<%- k %>" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-<%- k %>" data-preview="pv-<%- k %>" required>
+              <img id="pv-<%- k %>" alt="" class="hidden w-full h-24 object-contain mb-2 rounded">
+              <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-1 transition-transform group-hover:scale-105" data-pv-icon><%- icon(ic, 'text-[24px]') %></span>
+              <span class="text-label-md" id="lbl-<%- k %>"><%- t1 %></span>
+              <span class="text-label-sm text-gray-400 mt-1"><%- t2 %></span>
+            </label><%- field_error(errors, k) %>
+          </div>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="card p-5 md:p-6 flex flex-col gap-4">
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" name="setuju" value="1" class="mt-1 w-4 h-4 accent-primary-container" required<%- old('setuju') === '1' ? ' checked' : '' %>>
+        <span class="text-body-sm">Saya mengonfirmasi data yang dimasukkan valid dan asli. Saya menyetujui <a href="<%- url('bantuan') %>#sim" target="_blank" class="text-primary font-semibold hover:underline">Syarat &amp; Ketentuan Sewa</a>, <a href="<%- url('bantuan') %>#peraturan" target="_blank" class="text-primary font-semibold hover:underline">Skema Penahanan Deposit</a>, serta kebijakan perlindungan data Rentify.</span>
+      </label>
+      <%- field_error(errors, 'setuju') %>
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4 pt-1">
+        <a href="<%- url('login') %>" class="order-2 md:order-1 text-label-md text-gray-400 hover:text-primary">Sudah memiliki akun? <b class="text-primary">Masuk di sini</b></a>
+        <button class="order-1 md:order-2 btn-primary h-12 px-8 w-full md:w-auto">Daftar &amp; Aktivasi Akun Rentify <%- icon('arrow_forward') %></button>
+      </div>
+    </section>
+  </form>
+
+  <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+    <% for (const [ic, c, a, b] of [['lock', 'text-primary', 'Dokumen Privat', 'KTP & SIM hanya bisa dibuka Anda dan petugas verifikasi'], ['bolt', 'text-secondary', 'Verifikasi Cepat', 'Admin memeriksa dokumen maksimal 1×24 jam'], ['receipt_long', 'text-primary', 'Harga Transparan', 'Biaya sewa terlihat sebelum membayar']]) { %>
+      <div class="card p-4 flex flex-col items-center"><%- icon(ic, c + ' text-[28px] mb-1') %><p class="text-label-md"><%- a %></p><p class="text-label-sm text-gray-400 mt-0.5"><%- b %></p></div>
+    <% } %>
+  </div>
+</div>

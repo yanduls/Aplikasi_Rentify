@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Rentify: Debug (Node.js)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/server.js",
+      "cwd": "${workspaceFolder}",
+      "skipFiles": ["<node_internals>/**"],
+      "serverReadyAction": { "pattern": "berjalan di (http://localhost:[0-9]+)", "uriFormat": "%s", "action": "openExternally" }
+    }
+  ]
+}

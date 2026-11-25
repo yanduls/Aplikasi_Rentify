@@ -1,0 +1,27 @@
+<%# Tata letak halaman masuk/daftar (sesuai desain autentikasi). -%>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= (locals.title || 'Autentikasi') + ' · Rentify' %></title>
+<link rel="icon" href="<%- asset('assets/img/favicon.svg') %>" type="image/svg+xml">
+<link rel="stylesheet" href="<%- asset('assets/css/fonts.css') %>">
+<link rel="stylesheet" href="<%- asset('assets/css/app.css') %>">
+</head>
+<body class="bg-surface">
+<div class="min-h-screen flex flex-col">
+  <div class="wrap flex items-center justify-between pt-6">
+    <a href="<%- url('home') %>" aria-label="Beranda Rentify"><%- logo('') %></a>
+    <span class="hidden sm:flex items-center gap-1.5 text-label-sm text-on-surface-variant"><%- icon('verified', 'text-secondary text-[18px]') %> Enkripsi Sertifikasi Keamanan Bank</span>
+  </div>
+  <%- view_flashes(locals.flashes || [], 'w-full max-w-5xl mx-auto px-4 md:px-8') %>
+  <main id="konten" class="flex-1 flex items-center justify-center py-8">
+    <%- content %>
+  </main>
+  <p class="text-center text-body-sm text-on-surface-variant pb-6 px-4">© <%= date('Y') %> Rentify Indonesia • Rekening Penampung Kustodian Terproteksi</p>
+</div>
+<%- view_partial('partials/confirm') %>
+<script src="<%- asset('assets/js/app.js') %>" defer></script>
+</body>
+</html>

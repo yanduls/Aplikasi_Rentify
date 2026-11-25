@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= locals.title || 'Rentify' %> · Rentify</title>
+<link rel="stylesheet" href="<%- asset('assets/css/fonts.css') %>">
+<link rel="stylesheet" href="<%- asset('assets/css/app.css') %>">
+</head>
+<body class="bg-surface min-h-screen flex flex-col">
+  <div class="wrap pt-6"><a href="<%- url('home') %>"><%- logo('') %></a></div>
+  <main class="flex-1 flex items-center justify-center p-4"><%- content %></main>
+</body>
+</html>

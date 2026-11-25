@@ -1,0 +1,7 @@
+ERD & Class Diagram Rentify (sesuai kode & database versi terbaru)
+
+ERD-Rentify.png / ClassDiagram-Rentify.png : gambar resolusi tinggi untuk ditempel ke dokumen SKPL/DPPL.
+*.svg : versi vektor (tetap tajam saat diperbesar).
+*.mmd : kode sumber Mermaid. Untuk mengedit di draw.io: buka app.diagrams.net
+        -> Arrange -> Insert -> Advanced -> Mermaid -> tempel isi file .mmd -> Insert.
+        Atau tempel di https://mermaid.live untuk melihat/mengubah lalu ekspor PNG.

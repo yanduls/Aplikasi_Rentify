@@ -1,0 +1,79 @@
+<%
+const a = auth_admin();
+const menu = [
+  ['Operasional', [
+    ['admin', 'dashboard', 'Ringkasan Unit', 0, ['admin']],
+    ['admin/transaksi', 'swap_horiz', 'Serah Terima & Reservasi', Number(n.serah), ['admin/transaksi']],
+    ['admin/lokasi', 'location_on', 'Lokasi Armada', 0, ['admin/lokasi']],
+    ['admin/pembayaran', 'payments', 'Verifikasi Pembayaran', Number(n.bayar), ['admin/pembayaran']],
+    ['admin/pengguna', 'verified_user', 'Validasi SIM & KTP', Number(n.akun), ['admin/pengguna']],
+  ]],
+  ['Master Data', [
+    ['admin/kendaraan', 'directions_car', 'Kendaraan', 0, ['admin/kendaraan']],
+    ['admin/kategori', 'category', 'Kategori', 0, ['admin/kategori']],
+  ]],
+];
+const isActive = (routes) => {
+  const cur = current_route();
+  return routes.some((r) => cur === r || (r !== 'admin' && cur.startsWith(r + '/')));
+};
+-%>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= (locals.title || 'Portal Pengelola') + ' · Rentify Fleet Console' %></title>
+<link rel="icon" href="<%- asset('assets/img/favicon.svg') %>" type="image/svg+xml">
+<link rel="stylesheet" href="<%- asset('assets/css/fonts.css') %>">
+<link rel="stylesheet" href="<%- asset('assets/css/app.css') %>">
+</head>
+<body class="bg-background">
+<aside id="admin-nav" class="fixed left-0 top-0 h-full w-64 bg-white border-r border-border-header z-50 flex-col pt-6 pb-6 hidden lg:flex" aria-label="Menu admin">
+  <div class="px-6 mb-6 flex items-center justify-between">
+    <a href="<%- url('admin') %>"><%- logo('Portal Pengelola', true) %></a>
+    <button type="button" class="lg:hidden btn-icon w-9 h-9 bg-surface-container-low" data-menu-toggle aria-controls="admin-nav" aria-label="Tutup menu"><%- icon('close') %></button>
+  </div>
+  <div class="px-4 mb-4">
+    <div class="p-3 bg-blue-50 rounded-xl flex items-center justify-between gap-2">
+      <span class="min-w-0"><span class="block text-label-sm text-primary font-semibold truncate"><%= a.nama %></span><span class="block text-[11px] text-gray-400">Admin Operasional · ADM-<%= String(a.id_admin).padStart(2, '0') %></span></span>
+      <form method="post" action="<%- url('admin/keluar') %>"><%- csrf_field() %><button class="text-[11px] text-primary hover:underline">Keluar</button></form>
+    </div>
+  </div>
+  <nav class="flex-1 px-4 flex flex-col gap-1 overflow-y-auto">
+    <% for (const [grup, items] of menu) { %>
+      <p class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-gray-300"><%- grup %></p>
+      <% for (const [r, ic, lb, cnt, act] of items) { const on = isActive(act); %>
+        <a href="<%- url(r) %>" class="side-link<%= on ? ' is-active' : '' %>"<%- on ? ' aria-current="page"' : '' %>><%- icon(ic, 'text-[20px]') %> <span class="flex-1"><%= lb %></span><% if (cnt) { %><span class="side-count"><%= cnt %></span><% } %></a>
+      <% } %>
+    <% } %>
+  </nav>
+  <div class="px-4 pt-4">
+    <a href="<%- url('home') %>" class="side-link text-label-sm"><%- icon('storefront', 'text-[18px]') %> Lihat Mode Pelanggan</a>
+  </div>
+</aside>
+
+<div class="lg:pl-64 min-h-screen flex flex-col">
+  <header class="sticky top-0 h-16 bg-white/90 backdrop-blur-xl border-b border-border-header z-40 flex items-center justify-between gap-3 px-4 md:px-6">
+    <div class="flex items-center gap-2 min-w-0">
+      <button type="button" class="lg:hidden btn-icon w-9 h-9 bg-surface-container-low shrink-0" data-menu-toggle aria-controls="admin-nav" aria-expanded="false" aria-label="Buka menu"><%- icon('menu') %></button>
+      <span class="hidden sm:inline text-label-md text-gray-400">Rentify Fleet Console</span>
+      <span class="hidden sm:inline text-gray-300">/</span>
+      <span class="text-label-md text-primary font-semibold truncate"><%= locals.crumb ?? locals.title ?? '' %></span>
+    </div>
+    <div class="flex items-center gap-3 shrink-0">
+      <span class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container-low text-label-sm text-on-surface-variant"><span class="pulse-dot bg-secondary"></span><span data-clock><%= date('d/m/Y H:i') %></span> WIB</span>
+      <a href="<%- url('home') %>" class="hidden sm:inline-flex px-3 py-1.5 rounded-full bg-gray-50 border border-gray-200 text-label-sm text-on-surface-variant hover:text-on-surface">Lihat Mode Pelanggan</a>
+      <span class="w-9 h-9 rounded-full bg-dark-600 text-white flex items-center justify-center text-label-sm font-bold" title="<%= a.nama %>"><%= initials(a.nama) %></span>
+    </div>
+  </header>
+  <%- view_flashes(locals.flashes || [], 'px-4 md:px-6') %>
+  <main id="konten" class="flex-1 px-4 md:px-6 py-6">
+    <%- content %>
+  </main>
+</div>
+<%- view_partial('partials/confirm') %>
+<div class="toast" id="toast" role="status" aria-live="polite"><%- icon('check_circle', 'text-secondary-fixed text-[22px]') %><span id="toast-text"></span></div>
+<script src="<%- asset('assets/js/app.js') %>" defer></script>
+</body>
+</html>

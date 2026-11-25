@@ -1,0 +1,178 @@
+---
+title: Class Diagram Rentify — Sistem Sewa Motor & Mobil
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#e6f0ff"
+    primaryBorderColor: "#0052cc"
+    lineColor: "#334c65"
+    fontFamily: "Arial"
+  layout: elk
+  class:
+    hideEmptyMembersBox: true
+---
+classDiagram
+    direction TB
+
+    class Admin {
+        -id_admin : int
+        -nama : string
+        -email : string
+        -password : string
+        -no_telepon : string
+        +login(email : string, password : string) boolean
+        +kelolaKendaraan(filter : array) List~Kendaraan~
+        +kelolaPengguna(filter : array) List~User~
+        +ubahStatusAkun(id_user : int, status : enum) boolean
+        +kelolaTransaksi(filter : array) List~Reservasi~
+        +logout() void
+    }
+
+    class User {
+        -id_user : int
+        -nama_lengkap : string
+        -email : string
+        -password : string
+        -no_telepon : string
+        -alamat : string
+        -nik : string
+        -jenis_sim : enum
+        -foto_ktp : string
+        -foto_sim : string
+        -no_sim : string
+        -rekening_deposit : string
+        -masa_berlaku_sim : date
+        -status_akun : enum
+        +daftar(data : array) boolean
+        +login(email : string, password : string) boolean
+        +ubahProfile(data : array) void
+        +ubahPassword(baru : string) void
+        +lihatRiwayat(filter : string) List~Reservasi~
+        +syaratSewa(kendaraan : Kendaraan, selesai : datetime) string
+        +logout() void
+    }
+
+    class Kategori {
+        -id_kategori : int
+        -nama_kategori : string
+        -jenis_kendaraan : enum
+        -id_admin : int
+        +tambahKategori() int
+        +ubahKategori() boolean
+        +hapusKategori() boolean
+        +tampilkanKategori() List~Kategori~
+    }
+
+    class Kendaraan {
+        -id_kendaraan : int
+        -id_kategori : int
+        -merek : string
+        -model : string
+        -tahun : int
+        -plat_nomor : string
+        -transmisi : enum
+        -bahan_bakar : enum
+        -kapasitas_penumpang : int
+        -foto_kendaraan : string
+        -deskripsi : string
+        -pajak_tahunan : date
+        -masaBerlaku_stnk : date
+        -hargaSewa_perJam : decimal
+        -nilai_deposit : decimal
+        -durasi_min : int
+        -durasi_max : int
+        -status_kendaraan : enum
+        -id_admin : int
+        +cekKetersediaan(mulai : datetime, selesai : datetime) boolean
+        +tambahKendaraan() int
+        +ubahKendaraan() boolean
+        +hapusKendaraan() boolean
+        +ubahStatus(status : enum) boolean
+        +tarifHarian() decimal
+    }
+
+    class Reservasi {
+        -id_reservasi : int
+        -kode_reservasi : string
+        -id_user : int
+        -id_kendaraan : int
+        -tanggal_mulai : datetime
+        -tanggal_selesai : datetime
+        -durasi_hari : int
+        -biaya_sewa : decimal
+        -total_deposit : decimal
+        -batas_pembayaran : datetime
+        -status_reservasi : enum
+        +hitungBiayaSewa(mulai : datetime, selesai : datetime) array
+        +buat(user : User, kendaraan : Kendaraan) Reservasi
+        +ubahStatus(status : enum) boolean
+        +batalkanOlehUser() void
+        +batalkanOlehAdmin(id_admin : int) void
+        +kedaluwarsakan() void
+    }
+
+    class Pembayaran {
+        -id_pembayaran : int
+        -id_reservasi : int
+        -jumlah_pembayaran : decimal
+        -bukti_pembayaran : string
+        -status_pembayaran : enum
+        -jenis_pembayaran : enum
+        -tgl_pembayaran : datetime
+        -metode_pembayaran : enum
+        -id_admin : int
+        +unggahBukti(lokasiBukti : string) boolean
+        +prosesPembayaran(metode : enum) void
+        +verifikasiPembayaran(id_admin : int) void
+        +tolak(id_admin : int) void
+        +ubahStatusPembayaran(status : enum) boolean
+        +nomorVA(bank : string) string
+    }
+
+    class Deposit {
+        -id_deposit : int
+        -id_reservasi : int
+        -jumlah_deposit : decimal
+        -potongan : decimal
+        -jumlah_dikembalikan : decimal
+        -status_deposit : enum
+        -tgl_pengembalian : datetime
+        -id_admin : int
+        +hitungPotongan(transaksi : Transaksi) decimal
+        +hitungPengembalian() decimal
+        +prosesPengembalian(id_admin : int) void
+        +ubahStatusDeposit(status : enum) boolean
+    }
+
+    class Transaksi {
+        -id_transaksi : int
+        -id_reservasi : int
+        -tgl_pengambilan : datetime
+        -tgl_pengembalian : datetime
+        -odometer_awal : int
+        -odometer_akhir : int
+        -bbm_awal : int
+        -bbm_akhir : int
+        -kondisi_pengembalian : enum
+        -denda_keterlambatan : decimal
+        -denda_kerusakan : decimal
+        -denda_bbm : decimal
+        -total_bayar : decimal
+        -id_admin : int
+        +catatPengambilan(odometer_awal : int, bbm_awal : int) void
+        +catatPengembalian(data : array) array
+        +hitungDenda() array
+        +totalBayar() decimal
+    }
+
+    Admin "1" -- "0..*" Kategori : mengelola
+    Admin "1" -- "0..*" Kendaraan : mengelola
+    Admin "1" -- "0..*" Pembayaran : memverifikasi
+    Admin "1" -- "0..*" Deposit : memproses
+    Admin "1" -- "0..*" Transaksi : menangani
+    Kategori "1" o-- "0..*" Kendaraan : mengelompokkan
+    User "1" -- "0..*" Reservasi : membuat
+    Kendaraan "1" -- "0..*" Reservasi : dipesan
+    Reservasi "1" *-- "1..*" Pembayaran : memiliki
+    Reservasi "1" *-- "1" Deposit : memiliki
+    Reservasi "1" -- "0..1" Transaksi : dilakukan

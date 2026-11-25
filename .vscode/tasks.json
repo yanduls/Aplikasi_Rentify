@@ -1,0 +1,34 @@
+{
+  // Tekan Ctrl+Shift+B untuk menjalankan Rentify di http://localhost:8000
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Rentify: Jalankan server (localhost:8000)",
+      "type": "shell",
+      "command": "npm start",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Rentify: Install dependensi (npm install)",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": []
+    },
+    {
+      "label": "Rentify: Tandai reservasi kedaluwarsa (CLI)",
+      "type": "shell",
+      "command": "node cli/kedaluwarsa.js",
+      "problemMatcher": []
+    },
+    {
+      "label": "Rentify: Build ulang CSS Tailwind (opsional)",
+      "type": "shell",
+      "command": "npm install && npm run build:css",
+      "options": { "cwd": "${workspaceFolder}/resources" },
+      "problemMatcher": []
+    }
+  ]
+}

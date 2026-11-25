@@ -1,0 +1,123 @@
+---
+title: ERD Rentify — Sistem Sewa Motor & Mobil
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#e6f0ff"
+    primaryBorderColor: "#0052cc"
+    lineColor: "#334c65"
+    fontFamily: "Arial"
+---
+erDiagram
+    ADMIN ||--o{ KATEGORI : "mengelola"
+    ADMIN ||--o{ KENDARAAN : "mengelola"
+    ADMIN ||--o{ TRANSAKSI : "memproses"
+    ADMIN ||--o{ DEPOSIT : "memproses"
+    ADMIN ||--o{ PEMBAYARAN : "memverifikasi"
+    USER ||--o{ RESERVASI : "membuat"
+    KATEGORI ||--o{ KENDARAAN : "mengelompokkan"
+    KENDARAAN ||--o{ RESERVASI : "dipesan"
+    RESERVASI ||--o| TRANSAKSI : "diproses"
+    RESERVASI ||--|| DEPOSIT : "memiliki"
+    RESERVASI ||--|{ PEMBAYARAN : "memiliki"
+
+    USER {
+        int id_user PK
+        varchar nama_lengkap
+        varchar email UK
+        varchar password
+        varchar no_telepon
+        text alamat
+        char nik UK
+        enum jenis_sim "A, C, A_C"
+        varchar foto_ktp
+        varchar foto_sim
+        varchar no_sim
+        varchar rekening_deposit "BANK - NOMOR - NAMA"
+        date masa_berlaku_sim
+        enum status_akun
+    }
+    ADMIN {
+        int id_admin PK
+        varchar nama
+        varchar email UK
+        varchar password
+        varchar no_telepon
+    }
+    KATEGORI {
+        int id_kategori PK
+        varchar nama_kategori UK
+        enum jenis_kendaraan "mobil, motor"
+        int id_admin FK
+    }
+    KENDARAAN {
+        int id_kendaraan PK
+        int id_kategori FK
+        varchar merek
+        varchar model
+        smallint tahun
+        varchar plat_nomor UK
+        enum transmisi
+        enum bahan_bakar
+        tinyint kapasitas_penumpang
+        varchar foto_kendaraan
+        text deskripsi
+        date pajak_tahunan
+        date masaBerlaku_stnk
+        decimal hargaSewa_perJam
+        decimal nilai_deposit
+        smallint durasi_min "jam"
+        smallint durasi_max "jam"
+        enum status_kendaraan
+        int id_admin FK
+    }
+    RESERVASI {
+        int id_reservasi PK
+        varchar kode_reservasi UK
+        int id_user FK
+        int id_kendaraan FK
+        datetime tanggal_mulai
+        datetime tanggal_selesai
+        decimal total_deposit
+        datetime batas_pembayaran
+        smallint durasi_hari
+        enum status_reservasi
+        decimal biaya_sewa
+    }
+    TRANSAKSI {
+        int id_transaksi PK
+        int id_reservasi FK, UK
+        datetime tgl_pengambilan
+        datetime tgl_pengembalian
+        int odometer_awal
+        int odometer_akhir
+        tinyint bbm_awal "persen"
+        tinyint bbm_akhir "persen"
+        enum kondisi_pengembalian
+        decimal denda_keterlambatan
+        decimal denda_kerusakan
+        decimal denda_bbm
+        decimal total_bayar
+        int id_admin FK
+    }
+    DEPOSIT {
+        int id_deposit PK
+        int id_reservasi FK, UK
+        decimal jumlah_deposit
+        decimal potongan
+        enum status_deposit
+        decimal jumlah_dikembalikan
+        datetime tgl_pengembalian
+        int id_admin FK
+    }
+    PEMBAYARAN {
+        int id_pembayaran PK
+        int id_reservasi FK
+        enum status_pembayaran
+        decimal jumlah_pembayaran
+        datetime tgl_pembayaran
+        enum metode_pembayaran
+        varchar bukti_pembayaran
+        enum jenis_pembayaran "sewa_deposit, denda"
+        int id_admin FK
+    }

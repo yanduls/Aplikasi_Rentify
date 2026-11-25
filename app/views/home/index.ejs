@@ -1,0 +1,198 @@
+<%
+/* populer, angka, kategori */
+const besok = date('Y-m-d\\T09:00', strtotime('+1 day'));
+const lusa = date('Y-m-d\\T09:00', strtotime('+2 day'));
+const faq = [
+  ['Bagaimana cara membayar sewa?', 'Pembayaran sewa melalui QRIS atau Virtual Account (BCA, Mandiri, BNI, BRI). Setelah membayar, tekan Konfirmasi Pembayaran dan admin akan memverifikasinya.'],
+  ['Apakah KTP/SIM asli saya ditahan?', 'Untuk sewa mobil, KTP atau KTM (bagi mahasiswa) asli ditahan selama masa sewa dan dikembalikan saat unit diterima kembali. Untuk motor, cukup tunjukkan KTP dan SIM asli saat serah terima kunci.'],
+  ['Bagaimana jika ada lecet yang bukan kesalahan saya?', 'Odometer dan kondisi unit dicatat saat serah terima awal dan saat pengembalian. Denda kerusakan hanya dikenakan bila kondisi saat kembali berbeda dari saat diambil, dan rinciannya tampil di detail reservasi Anda.'],
+  ['Kapan saya dikenai denda?', 'Denda keterlambatan berlaku bila unit kembali lewat dari toleransi waktu. Denda kerusakan ditetapkan dari hasil inspeksi. Tagihan denda muncul di Reservasi Saya.'],
+  ['Pilihan durasi sewa apa saja?', 'Anda bisa memilih 3, 6, 9, atau 12 jam, per hari, atau beberapa hari. Biaya dihitung otomatis dan terlihat sebelum Anda membayar.'],
+];
+const jenisHero = [['', 'apps', 'Semua', ' Armada'], ['mobil', 'directions_car', 'Mobil', ''], ['motor', 'two_wheeler', 'Motor', '']];
+-%>
+<!-- HERO -->
+<section class="relative overflow-hidden pb-12">
+  <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[520px] bg-gradient-to-b from-primary-container/15 via-primary-fixed/30 to-transparent blur-3xl rounded-full pointer-events-none" aria-hidden="true"></div>
+  <div class="wrap relative pt-10 md:pt-14">
+    <div class="max-w-3xl mx-auto text-center flex flex-col items-center gap-3 mb-8 animate-fade-up">
+      <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-container-high shadow-sm">
+        <span class="pulse-dot bg-secondary"></span>
+        <span class="text-label-sm text-secondary font-bold tracking-wide uppercase">Harga Transparan</span>
+        <span class="text-label-sm text-on-surface-variant">| Verifikasi SIM &amp; KTP</span>
+      </span>
+      <h1 class="text-headline-xl-mobile md:text-[46px] md:leading-[56px] font-bold tracking-tight">
+        Sewa Motor &amp; Mobil Nyaman,<br><span class="text-primary-container">Mudah &amp; Transparan</span> Bersama Rentify
+      </h1>
+      <p class="text-body-md text-on-surface-variant max-w-2xl">Unit terinspeksi, verifikasi SIM &amp; KTP sekali di awal, dan biaya sewa terlihat jelas sebelum Anda membayar.</p>
+    </div>
+
+    <form action="<%- url('katalog') %>" method="get" class="max-w-5xl mx-auto card shadow-float p-4 md:p-6 animate-fade-up [animation-delay:120ms]">
+      <input type="hidden" name="r" value="katalog">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4">
+        <div class="seg" role="radiogroup" aria-label="Jenis kendaraan">
+          <% for (const [val, ic, lb, suf] of jenisHero) { %>
+            <label class="contents"><input type="radio" name="jenis" value="<%= val %>" class="peer sr-only"<%- val === '' ? ' checked' : '' %>><span class="seg-item px-3 sm:px-4"><%- icon(ic, 'text-[18px] hidden sm:inline-block') %><%- val ? '<span class="hidden sm:inline">Sewa&nbsp;</span>' : '' %><%- lb %><span class="hidden sm:inline"><%- suf %></span></span></label>
+          <% } %>
+        </div>
+        <span class="hidden md:inline-flex items-center gap-1.5 text-secondary text-label-sm bg-green-50 px-3 py-1.5 rounded-full"><%- icon('lock', 'text-[16px]') %> Virtual Account Terverifikasi</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label-sm text-gray-400 font-semibold flex items-center gap-1"><%- icon('category', 'text-[16px] text-primary') %> Kategori</span>
+          <select name="kategori[]" class="input bg-surface">
+            <option value="">Semua kategori</option>
+            <% for (const k of kategori) { %><option value="<%= intval(k.id_kategori) %>"><%= k.nama_kategori %></option><% } %>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label-sm text-gray-400 font-semibold flex items-center gap-1"><%- icon('calendar_today', 'text-[16px] text-primary') %> Mulai Sewa</span>
+          <input type="datetime-local" name="mulai" value="<%= besok %>" min="<%= date('Y-m-d\\TH:i') %>" class="input bg-surface" data-mulai>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-label-sm text-gray-400 font-semibold flex items-center gap-1"><%- icon('event_available', 'text-[16px] text-primary') %> Akhir Sewa</span>
+          <input type="datetime-local" name="selesai" value="<%= lusa %>" min="<%= date('Y-m-d\\TH:i') %>" class="input bg-surface" data-selesai>
+        </label>
+        <button class="btn-primary h-11 rounded-lg w-full"><%- icon('search', 'text-[20px]') %> Cari Armada</button>
+      </div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-4 pt-4 border-t border-gray-100 text-label-sm">
+        <span class="flex items-center gap-1.5 text-on-surface-variant"><%- icon('verified', 'text-secondary text-[16px]') %> Kembalikan unit tepat waktu dan dalam kondisi baik agar bebas denda.</span>
+        <a href="<%- url('bantuan') %>#denda" class="text-primary font-semibold hover:underline shrink-0">Pelajari aturan denda →</a>
+      </div>
+    </form>
+
+    <div class="max-w-5xl mx-auto grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6">
+      <% [['payments', 'Bayar Praktis', 'QRIS & Virtual Account'], ['shield_with_heart', 'Unit Terinspeksi', 'Dicatat tiap serah terima'], ['price_check', '0% Potongan Liar', 'Rincian denda transparan'], ['support_agent', 'Darurat 24/7', 'Roadside assistance']].forEach(([ic, a, b], i) => { %>
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-white/70 reveal" style="transition-delay:<%= i * 60 %>ms">
+          <span class="w-10 h-10 rounded-full bg-blue-50 text-primary flex items-center justify-center shrink-0"><%- icon(ic) %></span>
+          <span class="min-w-0"><span class="block text-label-md"><%- a %></span><span class="block text-[12px] text-gray-400"><%- b %></span></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<!-- ARMADA POPULER -->
+<section class="wrap py-12">
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 reveal">
+    <div>
+      <span class="eyebrow mb-3"><%- icon('verified', 'text-[16px]') %> Koleksi Terverifikasi</span>
+      <h2 class="section-title">Armada Pilihan Terpopuler</h2>
+      <p class="text-body-sm text-on-surface-variant mt-1 max-w-xl">Semua unit melewati pemeriksaan teknis berkala, pajak &amp; STNK aktif, dan siap diserahterimakan di pool Rentify.</p>
+    </div>
+    <a href="<%- url('katalog') %>" class="btn-outline shrink-0">Lihat Semua (<%= intval(angka.armada) %> Armada) <%- icon('arrow_forward', 'text-[18px]') %></a>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    <% for (const v of populer) { %><%- view_partial('partials/kartu_kendaraan', { v }) %><% } %>
+  </div>
+</section>
+
+<!-- MENGAPA -->
+<section class="bg-white py-14">
+  <div class="wrap">
+    <div class="text-center max-w-2xl mx-auto mb-10 reveal">
+      <span class="eyebrow mb-3">Standar Keamanan Baru</span>
+      <h2 class="section-title">Mengapa Penyewa Memilih Rentify?</h2>
+      <p class="text-body-sm text-on-surface-variant mt-2">Kemudahan sewa kendaraan dengan pencatatan yang rapi dan biaya yang jelas dari awal.</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <% [
+        ['payments', 'Pilar 01 • Financial Trust', 'Biaya Jelas', 'Biaya sewa dihitung otomatis dari durasi yang Anda pilih dan terlihat sebelum membayar.', 'Tanpa biaya tersembunyi'],
+        ['badge', 'Pilar 02 • KYC', 'Verifikasi KTP & SIM', 'Golongan dan masa berlaku SIM dicek sebelum Anda bisa memesan, sesuai jenis kendaraan.', 'Aman & terverifikasi'],
+        ['document_scanner', 'Pilar 03 • Transparent Audit', 'Inspeksi Serah Terima', 'Odometer dan kondisi fisik dicatat saat unit diambil dan dikembalikan.', 'Rekam jejak berwaktu'],
+        ['support_agent', 'Pilar 04 • Support', 'Bantuan 24/7', 'Roadside assistance dan CS siap membantu bila ada kendala di jalan.', 'Darurat 24/7'],
+      ].forEach(([ic, k, t, d, ok], i) => { %>
+        <div class="card card-hover p-5 flex flex-col gap-3 reveal" style="transition-delay:<%= i * 80 %>ms">
+          <span class="w-11 h-11 rounded-xl bg-blue-50 text-primary flex items-center justify-center"><%- icon(ic, 'text-[24px]') %></span>
+          <span class="text-[11px] font-semibold text-primary uppercase tracking-wide"><%- k %></span>
+          <h3 class="text-title-md font-bold"><%- t %></h3>
+          <p class="text-body-sm text-on-surface-variant flex-1"><%- d %></p>
+          <span class="flex items-center gap-1 text-label-sm text-secondary font-semibold"><%- icon('check_circle', 'text-[16px]') %> <%- ok %></span>
+        </div>
+      <% }) %>
+    </div>
+
+    <div class="mt-8 rounded-2xl bg-blue-50 p-6 md:p-8 reveal">
+      <span class="eyebrow bg-white mb-3"><%- icon('fact_check', 'text-[16px]') %> Inspeksi Transparan</span>
+      <h3 class="text-headline-md font-bold">Denda Hanya Berdasarkan Bukti Inspeksi</h3>
+      <p class="text-body-sm text-on-surface-variant mt-2 max-w-3xl">Setiap denda — keterlambatan di atas toleransi <%= intval(config('aturan.toleransi_telat_menit')) %> menit atau kerusakan — tercatat pada transaksi pengembalian dan tampil rinci di akun Anda.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CARA KERJA -->
+<section id="cara-kerja" class="wrap py-14 scroll-mt-24">
+  <div class="text-center max-w-2xl mx-auto mb-10 reveal">
+    <span class="eyebrow mb-3">Proses Transparan</span>
+    <h2 class="section-title">4 Langkah Mudah &amp; Aman Sewa Kendaraan</h2>
+    <p class="text-body-sm text-on-surface-variant mt-2">Semua biaya terlihat sebelum Anda membayar.</p>
+  </div>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+    <% [
+      ['directions_car', 'Pilih Kendaraan', 'Pilih motor atau mobil, tentukan jadwal, dan lihat simulasi biaya langsung.', 'Ketersediaan dicek real-time'],
+      ['fingerprint', 'Verifikasi Data', 'Daftar sekali dengan foto KTP & SIM. Admin memverifikasi sebelum pesanan pertama.', 'Dokumen disimpan privat'],
+      ['lock', 'Bayar Sewa', 'Bayar biaya sewa via QRIS atau Virtual Account.', 'Batas bayar ' + intval(config('aturan.batas_bayar_menit')) + ' menit'],
+      ['task_alt', 'Kembalikan Unit', 'Inspeksi pengembalian dicatat. Bila ada denda, rinciannya terbuka di akun Anda.', 'Rincian denda terbuka'],
+    ].forEach(([ic, t, d, note], i) => { %>
+      <div class="relative card p-5 overflow-hidden reveal" style="transition-delay:<%= i * 80 %>ms">
+        <span class="absolute -right-2 -top-6 text-[110px] font-extrabold text-surface-container-low select-none leading-none" aria-hidden="true"><%= i + 1 %></span>
+        <div class="relative flex flex-col gap-3">
+          <span class="w-11 h-11 rounded-full bg-primary-container text-white flex items-center justify-center shadow-brand"><%- icon(ic) %></span>
+          <h3 class="text-title-md font-bold"><%= i + 1 %>. <%- t %></h3>
+          <p class="text-body-sm text-on-surface-variant"><%- d %></p>
+          <span class="w-fit px-2.5 py-1 rounded-full bg-green-50 text-secondary text-[11px] font-semibold"><%- note %></span>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</section>
+
+<!-- ANGKA + FAQ -->
+<section class="wrap py-6">
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+    <div class="lg:col-span-2 flex flex-col gap-4 reveal">
+      <div>
+        <span class="eyebrow mb-3">Data Langsung dari Sistem</span>
+        <h2 class="section-title">Transparan Sejak Hari Pertama</h2>
+        <p class="text-body-sm text-on-surface-variant mt-2">Angka di bawah dihitung langsung dari database Rentify.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-4"><p class="text-[28px] font-bold text-primary"><%= intval(angka.armada) %></p><p class="text-label-sm text-gray-400">Unit armada aktif</p></div>
+        <div class="card p-4"><p class="text-[28px] font-bold text-primary"><%= intval(angka.sewa_selesai) %></p><p class="text-label-sm text-gray-400">Sewa selesai</p></div>
+      </div>
+    </div>
+    <div class="lg:col-span-3 card p-5 md:p-6 reveal">
+      <span class="kicker text-primary">Pusat Jawaban</span>
+      <h2 class="text-headline-md font-bold mt-1 mb-4">Pertanyaan yang Sering Diajukan</h2>
+      <div class="flex flex-col gap-2">
+        <% faq.forEach(([q, a], i) => { %>
+          <details class="group rounded-xl bg-surface-container-low open:bg-blue-50/60 transition-colors"<%- i === 0 ? ' open' : '' %>>
+            <summary class="flex items-center justify-between gap-3 p-4 cursor-pointer text-label-md"><%= q %><%- icon('expand_more', 'text-on-surface-variant transition-transform group-open:rotate-180') %></summary>
+            <p class="px-4 pb-4 -mt-1 text-body-sm text-on-surface-variant"><%= a %></p>
+          </details>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="wrap py-12">
+  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary-container via-primary to-blue-700 text-white p-8 md:p-12 reveal">
+    <div class="absolute -right-24 -top-24 w-80 h-80 rounded-full bg-white/10 blur-2xl" aria-hidden="true"></div>
+    <img src="<%- asset('assets/img/ilustrasi-mpv.svg') %>" alt="" class="hidden lg:block absolute right-6 bottom-0 w-[420px] rounded-2xl opacity-95 animate-drive mix-blend-luminosity" aria-hidden="true">
+    <div class="relative max-w-xl">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-label-sm font-semibold"><%- icon('verified_user', 'text-[16px]') %> Jaminan Ketenangan</span>
+      <h2 class="text-headline-lg-mobile md:text-headline-lg font-bold mt-4">Siap Berpetualang Tanpa Khawatir? Gabung Bersama Rentify Sekarang.</h2>
+      <p class="text-body-md text-blue-100 mt-3">Motor harian untuk lincah di kota atau mobil keluarga untuk akhir pekan — dengan biaya yang jelas dari awal.</p>
+      <div class="flex flex-col sm:flex-row gap-3 mt-6">
+        <a href="<%- url('katalog') %>" class="btn bg-white text-primary hover:bg-blue-50">Eksplorasi Armada</a>
+        <a href="<%- auth_user() ? url('reservasi') : url('daftar') %>" class="btn bg-white/15 text-white hover:bg-white/25"><%= auth_user() ? 'Lihat Reservasi Saya' : 'Daftar Akun Pengguna' %> →</a>
+      </div>
+      <div class="flex flex-wrap gap-x-5 gap-y-2 mt-6 text-label-sm text-blue-100">
+        <span class="flex items-center gap-1"><%- icon('check_circle', 'text-[16px]') %> Rincian biaya sebelum bayar</span>
+        <span class="flex items-center gap-1"><%- icon('bolt', 'text-[16px]') %> Verifikasi maks. 1×24 jam</span>
+      </div>
+    </div>
+  </div>
+</section>

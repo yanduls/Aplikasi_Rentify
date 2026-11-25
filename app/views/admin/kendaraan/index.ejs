@@ -1,0 +1,51 @@
+<%
+/* f, rows, kategori */
+const { Kendaraan } = models;
+-%>
+<div class="flex flex-col gap-6">
+  <%- view_partial('admin/_judul', { judul: 'Manajemen Armada', eyebrow: 'Master Data', sub: 'Admin.kelolaKendaraan() — tambah, ubah, ubah status, atau hapus kendaraan.',
+      aksi: '<a href="' + url('admin/kendaraan/form') + '" class="btn-primary w-fit">' + icon('add', 'text-[20px]') + ' Tambah Kendaraan</a>' }) %>
+  <form method="get" action="<%- url('admin/kendaraan') %>" class="card p-4 grid grid-cols-1 md:grid-cols-[1fr_200px_200px] gap-3" data-autosubmit>
+    <input type="hidden" name="r" value="admin/kendaraan">
+    <label class="flex items-center gap-2 bg-surface-container-low px-3 rounded-lg h-11"><%- icon('search', 'text-outline text-[18px]') %><input name="q" value="<%= f.q %>" placeholder="Merek, model, atau plat" class="bg-transparent outline-none w-full text-body-sm" data-no-autosubmit></label>
+    <select name="kategori" class="input"><option value="">Semua kategori</option><% for (const k of kategori) { %><option value="<%= intval(k.id_kategori) %>"<%- f.kategori === intval(k.id_kategori) ? ' selected' : '' %>><%= k.nama_kategori %></option><% } %></select>
+    <select name="status" class="input"><option value="">Semua status</option><% for (const s of Kendaraan.STATUS) { %><option value="<%- s %>"<%- f.status === s ? ' selected' : '' %>><%= status_label(s) %></option><% } %></select>
+  </form>
+  <div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-5">
+    <% for (const v of rows) { const legal = Kendaraan.legalitasSampai(v); const dekat = strtotime(legal) < strtotime('+30 days'); %>
+      <article class="card overflow-hidden flex flex-col">
+        <div class="relative aspect-[16/9] bg-surface-container-low">
+          <img src="<%= foto_kendaraan(v.foto_kendaraan) %>" alt="" class="w-full h-full object-cover" loading="lazy">
+          <div class="absolute top-3 left-3 right-3 flex justify-between gap-2"><span class="px-2.5 py-1 rounded-full bg-white/90 text-[11px] font-semibold"><%= v.nama_kategori %></span><%- status_badge(v.status_kendaraan) %></div>
+          <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-dark-600/85 text-white text-[11px] font-bold"><%= v.plat_nomor %></span>
+        </div>
+        <div class="p-4 flex flex-col gap-3 flex-1">
+          <div><h2 class="text-title-md font-bold"><%= nama_kendaraan(v) %> <span class="text-label-sm text-gray-400 font-normal"><%= intval(v.tahun) %></span></h2>
+            <p class="text-label-sm text-on-surface-variant"><%= label_transmisi(v.transmisi) %> • <%= label_bbm(v.bahan_bakar) %> • <%= intval(v.kapasitas_penumpang) %> kursi</p></div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="tile !p-2"><p class="text-[10px] text-gray-400">Per jam</p><p class="text-label-sm font-bold text-primary"><%= rupiah_singkat(v.hargaSewa_perJam) %></p></div>
+            <div class="tile !p-2"><p class="text-[10px] text-gray-400">Durasi</p><p class="text-label-sm font-bold"><%= intval(v.durasi_min) %>–<%= intval(v.durasi_max) %> j</p></div>
+          </div>
+          <p class="text-[12px] flex items-center gap-1 <%= dekat ? 'text-tertiary font-semibold' : 'text-secondary' %>"><%- icon(dekat ? 'gpp_maybe' : 'verified_user', 'text-[16px]') %> Pajak <%= tgl(v.pajak_tahunan, false) %> • STNK <%= tgl(v.masaBerlaku_stnk, false) %></p>
+          <% if (v.kode_berjalan) { %><p class="text-[12px] text-primary">Sedang disewa: #<%= v.kode_berjalan %></p><% } %>
+          <div class="mt-auto pt-3 border-t border-gray-100 flex flex-wrap items-center gap-2">
+            <a href="<%- url('admin/kendaraan/form', { id: v.id_kendaraan }) %>" class="btn-soft btn-sm"><%- icon('edit', 'text-[16px]') %> Ubah</a>
+            <% if (v.status_kendaraan !== 'disewa') { %>
+            <form method="post" action="<%- url('admin/kendaraan/status') %>" class="flex items-center gap-1">
+              <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(v.id_kendaraan) %>">
+              <select name="status" class="input h-9 w-[130px] text-label-sm" aria-label="Ubah status" onchange="this.form.submit()">
+                <% for (const s of ['tersedia', 'perawatan', 'nonaktif']) { %><option value="<%- s %>"<%- v.status_kendaraan === s ? ' selected' : '' %>><%= status_label(s) %></option><% } %>
+              </select>
+            </form>
+            <% } %>
+            <form method="post" action="<%- url('admin/kendaraan/hapus') %>" class="ml-auto" data-confirm="Hapus <%= nama_kendaraan(v) %> (<%= v.plat_nomor %>)? Unit yang punya riwayat reservasi tidak akan dihapus.">
+              <%- csrf_field() %><input type="hidden" name="id" value="<%= intval(v.id_kendaraan) %>">
+              <button class="btn-icon w-9 h-9 bg-red-50 text-red hover:bg-red/10" aria-label="Hapus"><%- icon('delete', 'text-[18px]') %></button>
+            </form>
+          </div>
+        </div>
+      </article>
+    <% } %>
+  </div>
+  <% if (!rows.length) { %><div class="card p-10 text-center text-on-surface-variant">Tidak ada kendaraan.</div><% } %>
+</div>

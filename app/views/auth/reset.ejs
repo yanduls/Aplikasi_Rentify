@@ -1,0 +1,17 @@
+<div class="w-full max-w-md mx-auto px-4">
+  <div class="card shadow-float p-6 md:p-8 flex flex-col gap-5 animate-fade-up">
+    <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center"><%- icon('password', 'text-[26px]') %></span>
+    <% if (!valid) { %>
+      <div><h1 class="text-headline-md font-bold">Tautan tidak berlaku</h1><p class="text-body-sm text-on-surface-variant">Tautan sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.</p></div>
+      <a href="<%- url('lupa-sandi') %>" class="btn-primary w-full">Minta Tautan Baru</a>
+    <% } else { %>
+      <div><h1 class="text-headline-md font-bold">Atur Ulang Kata Sandi</h1><p class="text-body-sm text-on-surface-variant">Buat kata sandi baru minimal 8 karakter.</p></div>
+      <form method="post" action="<%- url('reset-sandi') %>" class="flex flex-col gap-4">
+        <%- csrf_field() %><input type="hidden" name="token" value="<%= token %>">
+        <div><label class="label" for="password">Kata sandi baru</label><div class="field"><%- icon('lock') %><input id="password" name="password" type="password" minlength="8" class="input h-12<%= invalid(errors, 'password') %>" autocomplete="new-password" required></div><%- field_error(errors, 'password') %></div>
+        <div><label class="label" for="password_confirmation">Ulangi kata sandi baru</label><div class="field"><%- icon('lock_reset') %><input id="password_confirmation" name="password_confirmation" type="password" class="input h-12<%= invalid(errors, 'password_confirmation') %>" autocomplete="new-password" required></div><%- field_error(errors, 'password_confirmation') %></div>
+        <button class="btn-primary btn-lg w-full">Simpan Kata Sandi</button>
+      </form>
+    <% } %>
+  </div>
+</div>
