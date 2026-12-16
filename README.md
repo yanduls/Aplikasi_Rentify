@@ -8,7 +8,7 @@ Aplikasi web rental kendaraan berbasis **JavaScript (Node.js 18+ dengan Express)
 2. Di VS Code pilih **File → Open Folder** dan buka folder `rentify` (folder yang berisi `app`, `public`, `database`, dan `server.js`).
 3. Buka **XAMPP Control Panel**, lalu klik **Start** pada **MySQL**. Apache hanya perlu dinyalakan bila ingin memakai phpMyAdmin; aplikasinya sendiri tidak memakai Apache.
 4. Impor database: buka `http://localhost/phpmyadmin` → tab **Import** → pilih **`database/rentify.sql`** → **Import**.
-   > File ini otomatis menghapus dan membuat ulang database `rentify`, termasuk menimpa versi lama.
+   > File ini otomatis menghapus dan membuat ulang database `rentify`. Jika database sudah ada dan datanya ingin dipertahankan, jalankan `database/migrasi-nomor-sim.sql` sekali untuk menambah kolom nomor SIM A dan C.
 5. Buka **Terminal → New Terminal**, lalu pasang dependensi (cukup sekali):
    ```powershell
    npm install
@@ -34,14 +34,14 @@ Tanggal di data demo dihitung dari waktu impor, sehingga selalu ada unit yang se
 
 ## Fitur
 
-**Penyewa:** beranda, katalog dengan filter (jenis, kategori, transmisi, bahan bakar, kursi, jadwal), detail unit dengan simulasi biaya langsung, checkout (verifikasi KTP/SIM + rincian biaya), pembayaran (QRIS dan Virtual Account BCA/Mandiri/BNI/BRI, unggah bukti pembayaran wajib) dengan hitung mundur, Reservasi Saya, Ketentuan & Syarat (termasuk Peraturan Ketika Merental Kendaraan), profil (kontak, dokumen, sandi), pendaftaran 2 tahap, lupa/atur ulang sandi.
+**Penyewa:** beranda, katalog dengan filter (jenis, kategori, transmisi, bahan bakar, kursi, jadwal), detail unit dengan simulasi biaya langsung, checkout (verifikasi KTP/SIM + rincian biaya), pembayaran (QRIS dan Virtual Account BCA/Mandiri/BNI/BRI, unggah bukti opsional) dengan hitung mundur, Reservasi Saya, Ketentuan & Syarat (termasuk Peraturan Ketika Merental Kendaraan), profil (kontak, dokumen, sandi), pendaftaran 3 tahap, lupa/atur ulang sandi.
 
 **Admin:** Ringkasan Unit, Serah Terima & Reservasi (serah terima awal, inspeksi pengembalian dengan kalkulator denda langsung, cetak BAST), Verifikasi Pembayaran, Validasi SIM & KTP, Kendaraan (CRUD + foto + status), Kategori (CRUD).
 
 ## Aturan bisnis (`app/config/config.example.js` → `aturan`)
 
 - **Durasi sewa**: pilihan 3, 6, 9, 12 jam, 1 hari, atau beberapa hari (2–14 hari).
-- **Biaya sewa**: per jam (dibulatkan ke atas). Setiap 24 jam penuh memakai paket harian = 8 × tarif per jam; sisa jam × tarif per jam, maksimal 1 paket. Ada diskon long-trip 10% untuk sewa ≥ 72 jam.
+- **Biaya sewa**: per jam (dibulatkan ke atas). Setiap 24 jam penuh memakai paket harian = 8 × tarif per jam; sisa jam × tarif per jam, maksimal 1 paket.
 - **Pembayaran** = biaya sewa, dan harus dibayar dalam **60 menit**. Lewat dari itu reservasi otomatis kedaluwarsa.
 - **Penyerahan mobil**: KTP atau KTM (bagi mahasiswa) asli ditahan pihak rental selama masa sewa.
 - **BBM disarankan**: Pertamax (Innova Zenix, HR-V), Dexlite (Fortuner).
@@ -54,7 +54,7 @@ Tanggal di data demo dihitung dari waktu impor, sehingga selalu ada unit yang se
 
 Menu admin **Lokasi Armada** (`?r=admin/lokasi`) menampilkan titik **lokasi terakhir** setiap unit yang reservasinya sedang *berjalan* di peta (Leaflet + OpenStreetMap, perlu internet). Peta tidak bergerak otomatis. Klik **Muat Ulang** untuk mengambil data terbaru. Lokasi yang lebih tua dari `gps.basi_menit` (bawaan 60 menit) ditandai oranye.
 
-- Isi **ID GPS Tracker** (IMEI/ID perangkat) di form kendaraan.
+- **ID GPS Tracker** (IMEI/ID perangkat), deskripsi, dan foto wajib diisi saat menambah kendaraan.
 - Tracker atau platform tracker mengirim lokasi ke `POST /?r=api/gps` dengan header `X-GPS-Token: <gps.token>`. Body-nya form-data atau JSON: `device_id`, `lat`, `lng`, dan `waktu` (opsional). Contoh:
   `curl -X POST "http://localhost:8000/?r=api/gps" -H "X-GPS-Token: rentify-gps-ganti-dengan-teks-acak-panjang" -d device_id=RTF-GPS-001 -d lat=-6.2297 -d lng=106.8295`
 - Uji tanpa tracker: `node cli/lokasi.js RTF-GPS-001 -6.2297 106.8295`.
@@ -94,7 +94,7 @@ Foto demo disimpan di `public/uploads/kendaraan/mobil/` dan `.../motor/` dengan 
 
 ## Keamanan
 
-Aplikasi memakai query berparameter (mysql2) di semua query, token CSRF di setiap form POST, kata sandi bcrypt, dan regenerasi sesi saat login. Unggahan divalidasi berdasarkan isi berkas **dan** ekstensinya (hanya JPG/PNG/WEBP, plus PDF untuk bukti bayar; maks. 5 MB). Dokumen privat hanya bisa dibuka pemiliknya dan admin, dan sesi penyewa terpisah dari sesi admin. Saldo dan jadwal diproses dalam transaksi database dengan penguncian baris (`SELECT … FOR UPDATE`).
+Aplikasi memakai query berparameter (mysql2) di semua query, token CSRF di setiap form POST, kata sandi bcrypt, dan regenerasi sesi saat login. Unggahan divalidasi berdasarkan isi berkas (bukan ekstensinya). Dokumen privat hanya bisa dibuka pemiliknya dan admin, dan sesi penyewa terpisah dari sesi admin. Saldo dan jadwal diproses dalam transaksi database dengan penguncian baris (`SELECT … FOR UPDATE`).
 
 ## Opsional: build ulang CSS
 
@@ -125,10 +125,3 @@ Fitur Lokasi Armada (GPS) dan seluruh perubahan di bawah ini sudah diterapkan:
 - **Jumlah unit**: setiap model (21 model) kini punya 3 unit dengan plat berbeda (total 63 unit). Katalog menampilkan **satu kartu per model** dengan keterangan "N dari M unit tersedia" (dihitung untuk periode yang dipilih, atau saat ini). Saat memesan, sistem otomatis memilihkan unit yang masih kosong dari model itu; bila semua unit terpakai pada periode tersebut, pesanan ditolak.
 - **Foto kendaraan tidak wajib**: unit tanpa foto otomatis memakai gambar placeholder. Foto bisa ditambahkan kapan saja lewat Admin → Kendaraan → Ubah, atau dengan menaruh berkas sesuai nama di `public/uploads/kendaraan/`.
 - Database lama: jalankan `database/migrasi-ketentuan-baru.sql` (sudah mencakup penghapusan deposit dan penambahan unit), atau impor ulang `database/rentify.sql`.
-
-### Revisi 17-11-26
-
-- Admin → Tambah/Ubah Kendaraan: teks nama method (`Kendaraan.tambahKendaraan()…`) dihapus dari judul halaman.
-- Pendaftaran: penanda Tahap 1 dan Tahap 2 dirapikan dan diletakkan di tengah.
-- No. SIM wajib **14 digit** angka (saat daftar dan ubah profil); selain itu muncul pesan "No. SIM harus 14 digit".
-- Bukti pembayaran **wajib** diunggah: tombol "Konfirmasi Pembayaran" nonaktif sampai ada berkas. Hanya JPG, PNG, WEBP, atau PDF (isi dan ekstensi dicek) dengan ukuran maksimal 5 MB; berkas lain (.sql, .docx, .exe, .md, dll.) ditolak.

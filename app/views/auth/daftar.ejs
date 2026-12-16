@@ -5,7 +5,8 @@ const f = (name, label, ic, type = 'text', ph = '', extra = '') => {
     + (type === 'password' ? '<button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-300 hover:text-gray-400" data-toggle-password="' + name + '" aria-label="Tampilkan kata sandi">' + icon('visibility') + '</button>' : '')
     + '</div>' + field_error(errors, name) + '</div>';
 };
-const simLama = old('jenis_sim', 'A');
+const jenisLama = old('jenis_sim', 'A');
+const jenisSim = models.User.JENIS_SIM.includes(jenisLama) ? jenisLama : 'A';
 -%>
 <div class="w-full max-w-5xl mx-auto px-4 md:px-8">
   <div class="text-center max-w-2xl mx-auto mb-8 animate-fade-up">
@@ -14,10 +15,10 @@ const simLama = old('jenis_sim', 'A');
     <p class="text-body-md text-gray-400 mt-1">Lengkapi data satu kali untuk kemudahan sewa armada kapan saja tanpa antre verifikasi manual di gerai.</p>
   </div>
 
-  <div class="card p-3 md:p-4 mb-6 sticky top-2 z-30 max-w-2xl mx-auto w-full" data-stepper>
-    <div class="grid grid-cols-2 gap-2 md:gap-4">
+  <div class="card p-3 md:p-4 mb-6 sticky top-2 z-30" data-stepper>
+    <div class="grid grid-cols-3 gap-2 md:gap-4">
       <% [['akun', 'Data Akun & Kontak'], ['identitas', 'Identitas & Lisensi SIM']].forEach(([id, lb], i) => { %>
-        <a href="#<%- id %>" class="flex items-center justify-center gap-2 p-2 rounded-lg transition-all<%= i === 0 ? ' bg-blue-50' : '' %>" data-step="<%- id %>">
+        <a href="#<%- id %>" class="flex items-center gap-2 p-2 rounded-lg transition-all<%= i === 0 ? ' bg-blue-50' : '' %>" data-step="<%- id %>">
           <span class="step-dot <%= i === 0 ? 'bg-primary-container text-white shadow-sm' : 'bg-gray-100 text-gray-400' %>"><%= i + 1 %></span>
           <span class="min-w-0 hidden sm:block"><span class="block text-label-sm font-semibold uppercase tracking-wider <%= i === 0 ? 'text-primary' : 'text-gray-400' %>">Tahap <%= i + 1 %></span><span class="block text-body-sm font-semibold truncate <%= i === 0 ? '' : 'text-gray-400' %>"><%- lb %></span></span>
         </a>
@@ -25,7 +26,7 @@ const simLama = old('jenis_sim', 'A');
     </div>
   </div>
 
-  <form method="post" action="<%- url('daftar') %>" enctype="multipart/form-data" class="flex flex-col gap-6" novalidate>
+  <form method="post" action="<%- url('daftar') %>" enctype="multipart/form-data" class="flex flex-col gap-6" data-sim-form novalidate>
     <%- csrf_field() %>
     <section id="akun" class="card p-5 md:p-6 scroll-mt-28" data-section>
       <div class="flex items-center gap-3 mb-5">
@@ -56,32 +57,34 @@ const simLama = old('jenis_sim', 'A');
         <div>
           <span class="label">Kategori Izin Mengemudi (Jenis SIM) <span class="req">*</span></span>
           <div class="grid grid-cols-3 gap-2">
-            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'Keduanya']]) { %>
-              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- simLama === k ? ' checked' : '' %>><span class="chip w-full flex-col h-11 py-1 gap-0 text-[11px]"><%- icon(ic, 'text-[18px]') %><%- lb %></span></label>
+            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'SIM A dan C']]) { %>
+              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- jenisSim === k ? ' checked' : '' %>><span class="chip w-full flex-col h-11 py-1 gap-0 text-[11px]"><%- icon(ic, 'text-[18px]') %><%- lb %></span></label>
             <% } %>
           </div><%- field_error(errors, 'jenis_sim') %>
         </div>
-        <%- f('no_sim', 'Nomor Surat Izin Mengemudi (No. SIM)', 'featured_play_list', 'text', 'Contoh: 12345678901234 (14 digit)', 'inputmode="numeric" maxlength="14" pattern="[0-9]{14}" data-digits="14" data-digits-msg="No. SIM harus 14 digit"') %>
+        <%- view_partial('partials/nomor_sim', { jenis: jenisSim, nomor: {}, errors }) %>
         <%- f('masa_berlaku_sim', 'Masa Berlaku SIM Hingga', 'calendar_today', 'date', '', 'min="' + date('Y-m-d') + '"') %>
-        <% for (const [k, lb, ic, t1, t2] of [['foto_ktp', 'Unggah Foto Asli e-KTP', 'contact_emergency', 'Pilih file atau seret foto KTP ke sini', 'Format JPG, PNG, atau WEBP (maks. 5 MB)'], ['foto_sim', 'Unggah Foto Asli Lisensi SIM', 'assignment_ind', 'Pilih file atau seret foto SIM ke sini', 'Pastikan nama dan tanggal kedaluwarsa terbaca jelas']]) { %>
-          <div>
-            <span class="label"><%- lb %> <span class="req">*</span></span>
-            <label class="dropzone min-h-[140px]<%= errors[k] !== undefined ? ' !border-error/50' : '' %>" data-dropzone>
-              <input type="file" name="<%- k %>" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-<%- k %>" data-preview="pv-<%- k %>" required>
-              <img id="pv-<%- k %>" alt="" class="hidden w-full h-24 object-contain mb-2 rounded">
-              <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-1 transition-transform group-hover:scale-105" data-pv-icon><%- icon(ic, 'text-[24px]') %></span>
-              <span class="text-label-md" id="lbl-<%- k %>"><%- t1 %></span>
-              <span class="text-label-sm text-gray-400 mt-1"><%- t2 %></span>
-            </label><%- field_error(errors, k) %>
-          </div>
-        <% } %>
+        <div class="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <% for (const [k, lb, ic, t1, t2] of [['foto_ktp', 'Unggah Foto Asli e-KTP', 'contact_emergency', 'Pilih file atau seret foto KTP ke sini', 'Format JPG, PNG, atau WEBP (maks. 5 MB)'], ['foto_sim', 'Unggah Foto Asli Lisensi SIM', 'assignment_ind', 'Pilih file atau seret foto SIM ke sini', 'Pastikan nama dan tanggal kedaluwarsa terbaca jelas']]) { %>
+            <div>
+              <span class="label"><%- lb %> <span class="req">*</span></span>
+              <label class="dropzone min-h-[140px]<%= errors[k] !== undefined ? ' !border-error/50' : '' %>" data-dropzone>
+                <input type="file" name="<%- k %>" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-<%- k %>" data-preview="pv-<%- k %>" required>
+                <img id="pv-<%- k %>" alt="" class="hidden w-full h-24 object-contain mb-2 rounded">
+                <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-1 transition-transform group-hover:scale-105" data-pv-icon><%- icon(ic, 'text-[24px]') %></span>
+                <span class="text-label-md" id="lbl-<%- k %>"><%- t1 %></span>
+                <span class="text-label-sm text-gray-400 mt-1"><%- t2 %></span>
+              </label><%- field_error(errors, k) %>
+            </div>
+          <% } %>
+        </div>
       </div>
     </section>
 
     <section class="card p-5 md:p-6 flex flex-col gap-4">
       <label class="flex items-start gap-3 cursor-pointer">
         <input type="checkbox" name="setuju" value="1" class="mt-1 w-4 h-4 accent-primary-container" required<%- old('setuju') === '1' ? ' checked' : '' %>>
-        <span class="text-body-sm">Saya mengonfirmasi data yang dimasukkan valid dan asli. Saya menyetujui <a href="<%- url('bantuan') %>#sim" target="_blank" class="text-primary font-semibold hover:underline">Syarat &amp; Ketentuan Sewa</a>, <a href="<%- url('bantuan') %>#peraturan" target="_blank" class="text-primary font-semibold hover:underline">Skema Penahanan Deposit</a>, serta kebijakan perlindungan data Rentify.</span>
+        <span class="text-body-sm">Saya mengonfirmasi data yang dimasukkan valid dan asli. Saya menyetujui <a href="<%- url('bantuan') %>#sim" target="_blank" class="text-primary font-semibold hover:underline">Syarat &amp; Ketentuan Sewa</a> serta kebijakan perlindungan data Rentify.</span>
       </label>
       <%- field_error(errors, 'setuju') %>
       <div class="flex flex-col md:flex-row items-center justify-between gap-4 pt-1">

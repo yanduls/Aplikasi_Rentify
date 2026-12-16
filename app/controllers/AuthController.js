@@ -78,10 +78,8 @@ class AuthController extends Controller {
       .required('alamat', 'Alamat domisili').min('alamat', 10, 'Alamat domisili')
       .required('nik', 'NIK').digits('nik', 16, 'NIK')
       .required('jenis_sim', 'Jenis SIM').in('jenis_sim', User.JENIS_SIM, 'Jenis SIM')
-      .required('no_sim', 'Nomor SIM')
       .required('masa_berlaku_sim', 'Masa berlaku SIM').date('masa_berlaku_sim', 'Masa berlaku SIM');
-    inp.no_sim = String(inp.no_sim ?? '').replace(/[\s-]/g, '');
-    v.custom(!inp.no_sim || /^\d{14}$/.test(inp.no_sim), 'no_sim', 'No. SIM harus 14 digit');
+    const nomorSim = User.validasiNomorSim(v);
     v.custom(!v.value('masa_berlaku_sim') || strtotime(v.value('masa_berlaku_sim')) >= strtotime('today'), 'masa_berlaku_sim', 'SIM sudah tidak berlaku. Perpanjang SIM terlebih dahulu.');
     v.custom(!(await User.emailDipakai(String(inp.email ?? ''))), 'email', 'Email ini sudah terdaftar. Silakan masuk.');
     v.custom(!(await User.nikDipakai(inp.nik)), 'nik', 'NIK ini sudah terdaftar pada akun lain.');
@@ -108,10 +106,10 @@ class AuthController extends Controller {
       no_telepon: String(inp.no_telepon).replace(/[\s-]/g, ''),
       alamat: String(inp.alamat).trim(),
       nik: inp.nik,
-      jenis_sim: inp.jenis_sim,
+      jenis_sim: v.value('jenis_sim'),
       foto_ktp: ktp,
       foto_sim: sim,
-      no_sim: String(inp.no_sim).trim(),
+      ...nomorSim,
       masa_berlaku_sim: date('Y-m-d', strtotime(inp.masa_berlaku_sim)),
     });
     await Auth.loginUser(await User.find(id));

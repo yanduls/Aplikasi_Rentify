@@ -42,12 +42,10 @@ class ProfilController extends Controller {
   /** User.ubahProfile(): dokumen legalitas (memicu verifikasi ulang bila berubah). */
   async dokumen() {
     const u = Auth.user();
-    const inp = { ...this.post, no_sim: String(this.post.no_sim ?? '').replace(/[\s-]/g, '') };
-    const v = new Validator(inp)
+    const v = new Validator(this.post)
       .required('jenis_sim', 'Jenis SIM').in('jenis_sim', User.JENIS_SIM, 'Jenis SIM')
-      .required('no_sim', 'Nomor SIM')
       .required('masa_berlaku_sim', 'Masa berlaku SIM').date('masa_berlaku_sim', 'Masa berlaku SIM');
-    v.custom(!inp.no_sim || /^\d{14}$/.test(inp.no_sim), 'no_sim', 'No. SIM harus 14 digit');
+    const nomorSim = User.validasiNomorSim(v, u);
     v.custom(!v.value('masa_berlaku_sim') || strtotime(v.value('masa_berlaku_sim')) >= strtotime('today'), 'masa_berlaku_sim', 'SIM sudah tidak berlaku.');
     if (v.fails()) {
       this.backWithErrors(v.errors(), 'profil');
@@ -62,7 +60,8 @@ class ProfilController extends Controller {
     }
     const data = {
       jenis_sim: v.value('jenis_sim'),
-      no_sim: v.value('no_sim'),
+      no_sim: null,
+      ...nomorSim,
       masa_berlaku_sim: date('Y-m-d', strtotime(v.value('masa_berlaku_sim'))),
     };
     if (ktp) data.foto_ktp = ktp;

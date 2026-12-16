@@ -109,7 +109,6 @@ const bbmIcon = v.bahan_bakar === 'listrik' ? 'bolt' : 'local_gas_station';
         </div>
         <div class="flex flex-col gap-2.5">
           <div class="kv"><span>Biaya sewa <span class="block text-[11px] text-gray-400" data-q="rincian"></span></span><span data-q="subtotal"><%= biaya.subtotal !== undefined ? rupiah(biaya.subtotal) : '—' %></span></div>
-          <div class="kv text-secondary" data-q-row="diskon"<%- !biaya.diskon ? ' hidden' : '' %>><span class="!text-secondary flex items-center gap-1"><%- icon('sell', 'text-[16px]') %><span data-q="diskon_label">Diskon Long-Trip</span></span><span class="!text-secondary" data-q="diskon"><%= biaya.diskon ? '-' + rupiah(biaya.diskon) : '' %></span></div>
           <div class="divider"></div>
           <div class="kv"><span class="!text-on-surface font-semibold">Total pembayaran</span><span class="text-title-md !font-bold !text-primary" data-q="total"><%= biaya.total !== undefined ? rupiah(biaya.total) : '—' %></span></div>
         </div>

@@ -4,7 +4,7 @@ const tabs = [['menunggu_verifikasi', 'Perlu Verifikasi'], ['menunggu_pembayaran
 const totalSemua = Object.values(hitung).reduce((a, b) => a + b, 0);
 -%>
 <div class="flex flex-col gap-6">
-  <%- view_partial('admin/_judul', { judul: 'Verifikasi Pembayaran', sub: 'Pembayaran.verifikasiPembayaran() — cocokkan dana masuk / bukti transfer, lalu konfirmasi reservasi.' }) %>
+  <%- view_partial('admin/_judul', { judul: 'Verifikasi Pembayaran', sub: 'Cocokkan dana masuk / bukti transfer, lalu konfirmasi reservasi.' }) %>
   <nav class="flex gap-2 overflow-x-auto pb-1">
     <% for (const [k, lb] of tabs) { const n = k === 'semua' ? totalSemua : intval(hitung[k] ?? 0); %>
       <a href="<%- url('admin/pembayaran', { status: k }) %>" class="chip shrink-0 h-10 px-4 <%= status === k ? 'is-active' : 'bg-white shadow-card' %>"><%- lb %> <span class="text-[11px] px-1.5 rounded-full <%= status === k ? 'bg-primary-container text-white' : 'bg-surface-container' %>"><%= n %></span></a>

@@ -113,7 +113,7 @@ const kodeAdmin = String(a.id_admin).padStart(2, '0');
           </div>
           <!-- Kondisi -->
           <div class="rounded-xl bg-surface-container-low p-4 flex flex-col gap-3">
-            <div class="flex items-center justify-between gap-2"><span class="flex items-center gap-2 text-label-md"><%- icon('verified', 'text-primary') %> Kondisi Fisik Unit</span><span class="badge badge-info">Enum: kondisi_pengembalian</span></div>
+            <div class="flex items-center gap-2 text-label-md"><%- icon('verified', 'text-primary') %> Kondisi Fisik Unit</div>
             <div class="grid grid-cols-3 gap-2">
               <% for (const [k, lb] of [['baik', 'Baik / Mulus'], ['rusak_ringan', 'Rusak Ringan'], ['rusak_berat', 'Rusak Berat']]) { %>
                 <label><input type="radio" name="kondisi_pengembalian" value="<%- k %>" class="peer sr-only" data-charges-input data-kondisi<%- old('kondisi_pengembalian', 'baik') === k ? ' checked' : '' %>><span class="chip w-full bg-white text-[11px] px-1 h-10"><%- lb %></span></label>

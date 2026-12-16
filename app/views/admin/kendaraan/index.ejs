@@ -3,7 +3,7 @@
 const { Kendaraan } = models;
 -%>
 <div class="flex flex-col gap-6">
-  <%- view_partial('admin/_judul', { judul: 'Manajemen Armada', eyebrow: 'Master Data', sub: 'Admin.kelolaKendaraan() — tambah, ubah, ubah status, atau hapus kendaraan.',
+  <%- view_partial('admin/_judul', { judul: 'Manajemen Armada', eyebrow: 'Master Data', sub: 'Tambah Kendaraan, Ubah Status Kendaraan, atau Hapus Kendaraan.',
       aksi: '<a href="' + url('admin/kendaraan/form') + '" class="btn-primary w-fit">' + icon('add', 'text-[20px]') + ' Tambah Kendaraan</a>' }) %>
   <form method="get" action="<%- url('admin/kendaraan') %>" class="card p-4 grid grid-cols-1 md:grid-cols-[1fr_200px_200px] gap-3" data-autosubmit>
     <input type="hidden" name="r" value="admin/kendaraan">
@@ -23,7 +23,7 @@ const { Kendaraan } = models;
           <div><h2 class="text-title-md font-bold"><%= nama_kendaraan(v) %> <span class="text-label-sm text-gray-400 font-normal"><%= intval(v.tahun) %></span></h2>
             <p class="text-label-sm text-on-surface-variant"><%= label_transmisi(v.transmisi) %> • <%= label_bbm(v.bahan_bakar) %> • <%= intval(v.kapasitas_penumpang) %> kursi</p></div>
           <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="tile !p-2"><p class="text-[10px] text-gray-400">Per jam</p><p class="text-label-sm font-bold text-primary"><%= rupiah_singkat(v.hargaSewa_perJam) %></p></div>
+            <div class="tile !p-2"><p class="text-[10px] text-gray-400">Per jam</p><p class="text-label-sm font-bold text-primary"><%= rupiah(v.hargaSewa_perJam) %></p></div>
             <div class="tile !p-2"><p class="text-[10px] text-gray-400">Durasi</p><p class="text-label-sm font-bold"><%= intval(v.durasi_min) %>–<%= intval(v.durasi_max) %> j</p></div>
           </div>
           <p class="text-[12px] flex items-center gap-1 <%= dekat ? 'text-tertiary font-semibold' : 'text-secondary' %>"><%- icon(dekat ? 'gpp_maybe' : 'verified_user', 'text-[16px]') %> Pajak <%= tgl(v.pajak_tahunan, false) %> • STNK <%= tgl(v.masaBerlaku_stnk, false) %></p>

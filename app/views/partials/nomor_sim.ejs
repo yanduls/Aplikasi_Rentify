@@ -1,0 +1,13 @@
+<% for (const golongan of ['A', 'C']) {
+  const field = 'no_sim_' + golongan.toLowerCase();
+  const aktif = models.User.golonganSim(jenis).includes(golongan);
+%>
+  <div data-nomor-sim="<%= golongan %>"<%- aktif ? '' : ' hidden' %>>
+    <label class="label" for="<%= field %>">Nomor Surat Izin Mengemudi (No. SIM <%= golongan %>) <span class="req">*</span></label>
+    <div class="field">
+      <%- icon('featured_play_list') %>
+      <input id="<%= field %>" name="<%= field %>" type="text" value="<%- old(field, nomor[field]) %>" maxlength="30" placeholder="Contoh: 9402-1234-5678" class="input<%= invalid(errors, field) %>"<%- aktif ? ' required' : ' disabled' %>>
+    </div>
+    <%- field_error(errors, field) %>
+  </div>
+<% } %>
