@@ -126,7 +126,8 @@ const kyc = u.status_akun === 'aktif';
           <p class="text-label-md font-bold">Rincian Kalkulasi Transaksi <span class="text-[11px] text-gray-400 font-normal">(hitungBiayaSewa)</span></p>
           <% if (biaya.hari_penuh) { %><div class="kv"><span><%= biaya.hari_penuh %> × paket 24 jam <span class="text-[11px] text-gray-400">(<%= rupiah(biaya.paket_harian) %>)</span></span><span><%= rupiah(biaya.biaya_hari) %></span></div><% } %>
           <% if (biaya.sisa_jam) { %><div class="kv"><span><%= biaya.sisa_jam %> jam × <%= rupiah(biaya.tarif) %><%- biaya.sisa_jam * biaya.tarif > biaya.paket_harian ? ' <span class="text-[11px] text-gray-400">(maks. 1 paket)</span>' : '' %></span><span><%= rupiah(biaya.biaya_sisa) %></span></div><% } %>
-          <div class="kv pt-2 border-t border-gray-100"><span class="!text-on-surface">Subtotal Biaya Sewa</span><span><%= rupiah(biaya.biaya_sewa) %></span></div>
+          <% if (biaya.diskon) { %><div class="kv"><span class="!text-secondary flex items-center gap-1"><%- icon('sell', 'text-[16px]') %> Diskon Long-Trip (<%= biaya.diskon_persen %>%)</span><span class="!text-secondary">-<%= rupiah(biaya.diskon) %></span></div><% } %>
+          <div class="kv pt-2 border-t border-gray-100"><span class="!text-on-surface">Subtotal Tarif Sewa Bersih</span><span><%= rupiah(biaya.biaya_sewa) %></span></div>
           <div class="p-4 rounded-xl bg-surface flex items-center justify-between gap-2">
             <span><span class="block text-[11px] text-gray-400 uppercase font-semibold">Total Pembayaran</span><span class="block text-[11px] text-secondary">Biaya sewa unit</span></span>
             <span class="text-headline-md text-primary font-bold"><%= rupiah(biaya.total) %></span>

@@ -1,5 +1,6 @@
 <%
 const a = config('aturan');
+const diskon = config('aturan.diskon_long_trip', { min_jam: 72, persen: 10 });
 const bagian = [
   ['sim', 'badge', 'Syarat SIM & KTP', [
     'Daftar dengan foto e-KTP dan SIM yang masih berlaku. Admin memverifikasi maksimal 1×24 jam; pemesanan dibuka setelah akun terverifikasi.',
@@ -12,8 +13,9 @@ const bagian = [
     'Pilihan durasi sewa: 3 jam, 6 jam, 9 jam, 12 jam, per hari, atau beberapa hari (misalnya 3 hari).',
     'Setiap 24 jam penuh memakai tarif paket harian = ' + a.paket_harian_kali + ' × tarif per jam.',
     'Sisa jam dikalikan tarif per jam, maksimal satu tarif paket harian.',
+    'Diskon long-trip ' + diskon.persen + '% untuk sewa minimal ' + diskon.min_jam + ' jam.',
     'Pembayaran sewa harus dikonfirmasi dalam ' + a.batas_bayar_menit + ' menit sejak reservasi dibuat.',
-    'Metode pembayaran yang tersedia: QRIS dan Virtual Account.',
+    'Metode pembayaran yang tersedia: QRIS dan Virtual Account. Unggah bukti pembayaran sebelum konfirmasi.',
     'BBM yang disarankan: Pertamax untuk Toyota Innova Zenix dan Honda HR-V, Dexlite untuk Toyota Fortuner (diesel). Kembalikan unit dengan kondisi bahan bakar sesuai saat diterima.',
   ]],
   ['denda', 'gavel', 'Denda & Potongan', [

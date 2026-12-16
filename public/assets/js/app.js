@@ -97,6 +97,45 @@
     ['dragleave', 'drop'].forEach(function (ev) { z.addEventListener(ev, function () { z.classList.remove('is-drag'); }); });
   });
 
+  /* Bukti pembayaran: wajib, format JPG/PNG/WEBP/PDF, ukuran maksimal */
+  $$('[data-bukti-input]').forEach(function (input) {
+    var form = input.form, btn = form && $('[data-bukti-submit]', form), err = form && $('[data-bukti-error]', form);
+    var max = parseInt(input.dataset.maxBytes, 10) || 5242880, okExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
+    function cek() {
+      var f = input.files && input.files[0], msg = '';
+      if (!f) msg = '';
+      else if (okExt.indexOf((f.name.split('.').pop() || '').toLowerCase()) < 0) msg = 'Format berkas harus JPG, PNG, WEBP, atau PDF.';
+      else if (f.size > max) msg = 'Ukuran berkas melebihi ' + Math.round(max / 1048576) + ' MB (berkas Anda ' + (f.size / 1048576).toFixed(2) + ' MB).';
+      if (msg) input.value = '';
+      var label = document.getElementById(input.dataset.fileLabel);
+      if (msg && label) { label.innerHTML = 'Tarik file ke sini atau <span class="text-primary">pilih dokumen</span>'; label.classList.remove('text-primary'); }
+      if (err) { err.textContent = msg; err.classList.toggle('hidden', !msg); }
+      if (btn) { var ok = !!(input.files && input.files[0]); btn.disabled = !ok; btn.title = ok ? '' : 'Unggah bukti pembayaran terlebih dahulu'; }
+    }
+    input.addEventListener('change', cek);
+    if (form) form.addEventListener('submit', function (e) { cek(); if (!(input.files && input.files[0])) { e.preventDefault(); if (err && !err.textContent) { err.textContent = 'Unggah bukti pembayaran terlebih dahulu.'; err.classList.remove('hidden'); } } });
+    cek();
+  });
+
+  /* Input angka dengan jumlah digit tetap (mis. No. SIM 14 digit) */
+  $$('input[data-digits]').forEach(function (input) {
+    var n = parseInt(input.dataset.digits, 10), msg = input.dataset.digitsMsg || ('Harus ' + n + ' digit');
+    var box = input.closest('div'), hint = document.createElement('p');
+    hint.className = 'text-label-sm text-red mt-1 hidden'; hint.setAttribute('role', 'alert');
+    (box && box.parentNode ? box.parentNode : input.parentNode).appendChild(hint);
+    function cek(tampil) {
+      var lama = input.dataset.nomorLama;
+      var digit = input.value.replace(/[\s-]/g, '');
+      var salah = !input.disabled && !(lama && input.value === lama) && (digit.length !== n || /\D/.test(digit));
+      input.setCustomValidity(salah ? msg : '');
+      hint.textContent = msg; hint.classList.toggle('hidden', !(salah && tampil && input.value.length));
+      return !salah;
+    }
+    input.addEventListener('input', function () { cek(false); });
+    input.addEventListener('blur', function () { cek(true); });
+    if (input.form) input.form.addEventListener('submit', function (e) { if (!cek(true)) { hint.classList.remove('hidden'); e.preventDefault(); input.focus(); } });
+  });
+
   /* Tampilkan/sembunyikan sandi */
   $$('[data-toggle-password]').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -195,7 +234,7 @@
     var v = (methods.filter(function (m) { return m.checked; })[0] || {}).value;
     $$('[data-method-info]').forEach(function (box) { box.hidden = box.dataset.methodInfo !== v; });
     var tag = $('[data-bukti-tag]');
-    if (tag) { var wajib = v === 'transfer_manual'; tag.textContent = wajib ? 'Wajib' : 'Opsional'; tag.className = 'px-2.5 py-1 rounded-full text-label-sm shrink-0 ' + (wajib ? 'bg-red-50 text-red font-semibold' : 'bg-surface-container text-on-surface-variant'); }
+    if (tag) tag.textContent = 'Wajib';
   }
   methods.forEach(function (m) { m.addEventListener('change', syncMethod); });
   if (methods.length) syncMethod();
@@ -216,7 +255,8 @@
       var fd = new FormData(form);
       var q = new URLSearchParams({ id: fd.get('id'), mulai: fd.get('mulai') || '', selesai: fd.get('selesai') || '' });
       fetch(url + '&' + q.toString(), { headers: { Accept: 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
-        ['durasi', 'rincian', 'subtotal', 'total'].forEach(function (k) { if (d[k] !== undefined) setText(form, k, d[k]); });
+        ['durasi', 'rincian', 'subtotal', 'total', 'diskon', 'diskon_label'].forEach(function (k) { if (d[k] !== undefined) setText(form, k, d[k]); });
+        var row = $('[data-q-row="diskon"]', form); if (row) row.hidden = !d.diskon;
         var text, bad = false;
         if (!d.ok) { text = d.error; bad = true; }
         else if (d.tersedia === false) { text = 'Semua unit model ini sudah dipesan pada sebagian periode ini. Pilih jadwal lain.'; bad = true; }

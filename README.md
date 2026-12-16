@@ -34,14 +34,15 @@ Tanggal di data demo dihitung dari waktu impor, sehingga selalu ada unit yang se
 
 ## Fitur
 
-**Penyewa:** beranda, katalog dengan filter (jenis, kategori, transmisi, bahan bakar, kursi, jadwal), detail unit dengan simulasi biaya langsung, checkout (verifikasi KTP/SIM + rincian biaya), pembayaran (QRIS dan Virtual Account BCA/Mandiri/BNI/BRI, unggah bukti opsional) dengan hitung mundur, Reservasi Saya, Ketentuan & Syarat (termasuk Peraturan Ketika Merental Kendaraan), profil (kontak, dokumen, sandi), pendaftaran 3 tahap, lupa/atur ulang sandi.
+**Penyewa:** beranda, katalog dengan filter (jenis, kategori, transmisi, bahan bakar, kursi, jadwal), detail unit dengan simulasi biaya langsung, checkout (verifikasi KTP/SIM + rincian biaya), pembayaran (QRIS dan Virtual Account BCA/Mandiri/BNI/BRI, unggah bukti wajib) dengan hitung mundur, Reservasi Saya, Ketentuan & Syarat (termasuk Peraturan Ketika Merental Kendaraan), profil (kontak, dokumen, sandi), pendaftaran 2 tahap, lupa/atur ulang sandi.
 
 **Admin:** Ringkasan Unit, Serah Terima & Reservasi (serah terima awal, inspeksi pengembalian dengan kalkulator denda langsung, cetak BAST), Verifikasi Pembayaran, Validasi SIM & KTP, Kendaraan (CRUD + foto + status), Kategori (CRUD).
 
 ## Aturan bisnis (`app/config/config.example.js` → `aturan`)
 
 - **Durasi sewa**: pilihan 3, 6, 9, 12 jam, 1 hari, atau beberapa hari (2–14 hari).
-- **Biaya sewa**: per jam (dibulatkan ke atas). Setiap 24 jam penuh memakai paket harian = 8 × tarif per jam; sisa jam × tarif per jam, maksimal 1 paket.
+- **Nomor SIM**: 14 digit per golongan (A, C, atau keduanya). Nomor lama yang tidak diubah tetap diterima.
+- **Biaya sewa**: per jam (dibulatkan ke atas). Setiap 24 jam penuh memakai paket harian = 8 × tarif per jam; sisa jam × tarif per jam, maksimal 1 paket. Diskon 10% mulai 72 jam sewa.
 - **Pembayaran** = biaya sewa, dan harus dibayar dalam **60 menit**. Lewat dari itu reservasi otomatis kedaluwarsa.
 - **Penyerahan mobil**: KTP atau KTM (bagi mahasiswa) asli ditahan pihak rental selama masa sewa.
 - **BBM disarankan**: Pertamax (Innova Zenix, HR-V), Dexlite (Fortuner).
@@ -94,7 +95,7 @@ Foto demo disimpan di `public/uploads/kendaraan/mobil/` dan `.../motor/` dengan 
 
 ## Keamanan
 
-Aplikasi memakai query berparameter (mysql2) di semua query, token CSRF di setiap form POST, kata sandi bcrypt, dan regenerasi sesi saat login. Unggahan divalidasi berdasarkan isi berkas (bukan ekstensinya). Dokumen privat hanya bisa dibuka pemiliknya dan admin, dan sesi penyewa terpisah dari sesi admin. Saldo dan jadwal diproses dalam transaksi database dengan penguncian baris (`SELECT … FOR UPDATE`).
+Aplikasi memakai query berparameter (mysql2), token CSRF untuk formulir, kata sandi bcrypt, dan regenerasi sesi saat login. Unggahan divalidasi berdasarkan isi dan ekstensi (JPG/PNG/WEBP, plus PDF untuk bukti bayar; maks. 5 MB). Dokumen privat hanya bisa dibuka pemiliknya dan admin, dan sesi penyewa terpisah dari sesi admin. Jadwal diproses dalam transaksi database dengan penguncian baris (`SELECT … FOR UPDATE`).
 
 ## Opsional: build ulang CSS
 
@@ -123,5 +124,5 @@ Fitur Lokasi Armada (GPS) dan seluruh perubahan di bawah ini sudah diterapkan:
 - **Fitur Deposit & Refund dihapus seluruhnya**: tidak ada deposit di pembayaran, tidak ada halaman Kelola Deposit & Refund (penyewa) maupun Rekonsiliasi Saldo (admin), dan rekening refund tidak lagi diminta saat daftar/profil. Tabel `deposit` serta kolom `kendaraan.nilai_deposit` dan `reservasi.total_deposit` dihapus dari skema. Nilai enum `sewa_deposit` pada `pembayaran.jenis_pembayaran` dipertahankan hanya sebagai nama internal untuk pembayaran sewa.
 - **Motor baru**: Piaggio Vespa Sprint, Yamaha Aerox Connected 155, Honda Scoopy, Honda Beat.
 - **Jumlah unit**: setiap model (21 model) kini punya 3 unit dengan plat berbeda (total 63 unit). Katalog menampilkan **satu kartu per model** dengan keterangan "N dari M unit tersedia" (dihitung untuk periode yang dipilih, atau saat ini). Saat memesan, sistem otomatis memilihkan unit yang masih kosong dari model itu; bila semua unit terpakai pada periode tersebut, pesanan ditolak.
-- **Foto kendaraan tidak wajib**: unit tanpa foto otomatis memakai gambar placeholder. Foto bisa ditambahkan kapan saja lewat Admin → Kendaraan → Ubah, atau dengan menaruh berkas sesuai nama di `public/uploads/kendaraan/`.
+- **Foto kendaraan** wajib untuk unit baru. Unit lama tanpa foto memakai gambar placeholder dan bisa diperbarui lewat Admin → Kendaraan → Ubah.
 - Database lama: jalankan `database/migrasi-ketentuan-baru.sql` (sudah mencakup penghapusan deposit dan penambahan unit), atau impor ulang `database/rentify.sql`.

@@ -64,11 +64,12 @@ function validasiNomorSim(v, sebelumnya = {}) {
     const field = 'no_sim_' + golongan.toLowerCase();
     const label = 'Nomor SIM ' + golongan;
     const nilai = v.value(field);
-    const jumlahDigit = nilai.replace(/-/g, '').length;
-    v.required(field, label).max(field, 30, label);
-    v.custom(nilai === sebelumnya[field] || (/^[0-9-]+$/.test(nilai) && jumlahDigit >= 8 && jumlahDigit <= 16),
-      field, label + ' berisi 8–16 digit angka (boleh dipisahkan tanda hubung).');
-    nomor[field] = nilai;
+    // Pertahankan format lama jika pemilik tidak mengubah nomor golongan ini.
+    const sama = nilai === sebelumnya[field];
+    const digit = nilai.replace(/[\s-]/g, '');
+    v.required(field, label);
+    v.custom(sama || /^\d{14}$/.test(digit), field, label + ' harus 14 digit.');
+    nomor[field] = sama ? nilai : digit;
   }
   return nomor;
 }

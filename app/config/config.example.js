@@ -24,6 +24,7 @@ module.exports = {
   aturan: {
     batas_bayar_menit: 60,     // reservasi belum dibayar kedaluwarsa setelah ini
     paket_harian_kali: 8,      // tarif paket 24 jam = 8 x tarif per jam
+    diskon_long_trip: { min_jam: 72, persen: 10 },
     toleransi_telat_menit: 60, // terlambat <= 60 menit tidak didenda
     kuota_km_per_hari: 250,    // informasi saat inspeksi (tidak didenda)
     ambil_paling_awal_jam: 24, // serah terima boleh dicatat mulai X jam sebelum jadwal
