@@ -50,7 +50,7 @@
   function closeDialog() { if (dialog) dialog.hidden = true; pending = null; }
   $$('form[data-confirm]').forEach(function (form) {
     form.addEventListener('submit', function (e) {
-      if (form.dataset.confirmed === '1' || !dialog) return;
+      if (e.defaultPrevented || form.dataset.confirmed === '1' || !dialog) return;
       if (!form.checkValidity()) return;
       e.preventDefault();
       pending = form;
@@ -74,9 +74,9 @@
 
   /* Cegah kirim ganda */
   $$('form[method=post]:not([data-confirm])').forEach(function (f) {
-    f.addEventListener('submit', function () {
+    f.addEventListener('submit', function (e) {
       var b = f.querySelector('button:not([type=button])');
-      if (b) setTimeout(function () { b.disabled = true; b.classList.add('opacity-70'); }, 0);
+      if (b) setTimeout(function () { if (!e.defaultPrevented) { b.disabled = true; b.classList.add('opacity-70'); } }, 0);
     });
   });
 
@@ -100,20 +100,41 @@
   /* Bukti pembayaran: wajib, format JPG/PNG/WEBP/PDF, ukuran maksimal */
   $$('[data-bukti-input]').forEach(function (input) {
     var form = input.form, btn = form && $('[data-bukti-submit]', form), err = form && $('[data-bukti-error]', form);
-    var max = parseInt(input.dataset.maxBytes, 10) || 5242880, okExt = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
-    function cek() {
-      var f = input.files && input.files[0], msg = '';
-      if (!f) msg = '';
-      else if (okExt.indexOf((f.name.split('.').pop() || '').toLowerCase()) < 0) msg = 'Format berkas harus JPG, PNG, WEBP, atau PDF.';
-      else if (f.size > max) msg = 'Ukuran berkas melebihi ' + Math.round(max / 1048576) + ' MB (berkas Anda ' + (f.size / 1048576).toFixed(2) + ' MB).';
+    var max = parseInt(input.dataset.maxBytes, 10) || 5242880, validFile = null;
+    var format = 'Format berkas harus JPG, PNG, WEBP, atau PDF.';
+    function tampilkan(msg) {
       if (msg) input.value = '';
       var label = document.getElementById(input.dataset.fileLabel);
-      if (msg && label) { label.innerHTML = 'Tarik file ke sini atau <span class="text-primary">pilih dokumen</span>'; label.classList.remove('text-primary'); }
+      if (!input.files.length && label) { label.innerHTML = 'Tarik file ke sini atau <span class="text-primary">pilih dokumen</span>'; label.classList.remove('text-primary'); }
       if (err) { err.textContent = msg; err.classList.toggle('hidden', !msg); }
-      if (btn) { var ok = !!(input.files && input.files[0]); btn.disabled = !ok; btn.title = ok ? '' : 'Unggah bukti pembayaran terlebih dahulu'; }
+      if (btn) { btn.disabled = !validFile; btn.title = validFile ? '' : 'Unggah bukti pembayaran terlebih dahulu'; }
+    }
+    async function cek() {
+      var f = input.files[0];
+      validFile = null;
+      tampilkan('');
+      if (!f) return;
+      if (f.size > max) return tampilkan('Ukuran berkas melebihi ' + Math.round(max / 1048576) + ' MB (berkas Anda ' + (f.size / 1048576).toFixed(2) + ' MB).');
+      var ext = /\.(jpe?g|png|webp|pdf)$/i.exec(f.name);
+      if (!ext || !f.size) return tampilkan(format);
+      try {
+        var bytes = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+        if (input.files[0] !== f) return;
+        var header = String.fromCharCode.apply(null, bytes);
+        var cocok = /^(jpe?g)$/i.test(ext[1]) ? header.startsWith('\xff\xd8\xff') :
+          { png: header.startsWith('\x89PNG'), pdf: header.startsWith('%PDF'),
+            webp: header.startsWith('RIFF') && header.slice(8) === 'WEBP' }[ext[1].toLowerCase()];
+        if (!cocok) return tampilkan(format);
+        validFile = f;
+        tampilkan('');
+      } catch (e) {
+        if (input.files[0] === f) tampilkan('Berkas tidak dapat dibaca. Pilih berkas lain.');
+      }
     }
     input.addEventListener('change', cek);
-    if (form) form.addEventListener('submit', function (e) { cek(); if (!(input.files && input.files[0])) { e.preventDefault(); if (err && !err.textContent) { err.textContent = 'Unggah bukti pembayaran terlebih dahulu.'; err.classList.remove('hidden'); } } });
+    if (form) form.addEventListener('submit', function (e) {
+      if (!validFile || input.files[0] !== validFile) e.preventDefault();
+    });
     cek();
   });
 
@@ -124,16 +145,15 @@
     hint.className = 'text-label-sm text-red mt-1 hidden'; hint.setAttribute('role', 'alert');
     (box && box.parentNode ? box.parentNode : input.parentNode).appendChild(hint);
     function cek(tampil) {
-      var lama = input.dataset.nomorLama;
       var digit = input.value.replace(/[\s-]/g, '');
-      var salah = !input.disabled && !(lama && input.value === lama) && (digit.length !== n || /\D/.test(digit));
+      var salah = !input.disabled && (digit.length !== n || /\D/.test(digit));
       input.setCustomValidity(salah ? msg : '');
       hint.textContent = msg; hint.classList.toggle('hidden', !(salah && tampil && input.value.length));
       return !salah;
     }
-    input.addEventListener('input', function () { cek(false); });
+    input.addEventListener('input', function () { cek(true); });
     input.addEventListener('blur', function () { cek(true); });
-    if (input.form) input.form.addEventListener('submit', function (e) { if (!cek(true)) { hint.classList.remove('hidden'); e.preventDefault(); input.focus(); } });
+    if (input.form) input.form.addEventListener('submit', function (e) { if (!cek(true)) { hint.classList.remove('hidden'); e.preventDefault(); input.focus(); } }, true);
   });
 
   /* Tampilkan/sembunyikan sandi */

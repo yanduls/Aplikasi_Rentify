@@ -41,7 +41,7 @@ Tanggal di data demo dihitung dari waktu impor, sehingga selalu ada unit yang se
 ## Aturan bisnis (`app/config/config.example.js` → `aturan`)
 
 - **Durasi sewa**: pilihan 3, 6, 9, 12 jam, 1 hari, atau beberapa hari (2–14 hari).
-- **Nomor SIM**: 14 digit per golongan (A, C, atau keduanya). Nomor lama yang tidak diubah tetap diterima.
+- **Nomor SIM**: saat mendaftar atau memperbarui dokumen, setiap golongan yang dipilih (A, C, atau keduanya) wajib memiliki nomor 14 digit.
 - **Biaya sewa**: per jam (dibulatkan ke atas). Setiap 24 jam penuh memakai paket harian = 8 × tarif per jam; sisa jam × tarif per jam, maksimal 1 paket. Diskon 10% mulai 72 jam sewa.
 - **Pembayaran** = biaya sewa, dan harus dibayar dalam **60 menit**. Lewat dari itu reservasi otomatis kedaluwarsa.
 - **Penyerahan mobil**: KTP atau KTM (bagi mahasiswa) asli ditahan pihak rental selama masa sewa.
