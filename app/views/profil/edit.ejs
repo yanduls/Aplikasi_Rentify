@@ -1,6 +1,8 @@
 <%
 /* u, jumlah, selesai */
 const val = (k, d) => old(k, d);
+const jenisLama = val('jenis_sim', u.jenis_sim);
+const jenisSim = models.User.JENIS_SIM.includes(jenisLama) ? jenisLama : u.jenis_sim;
 const statusInfo = {
   aktif: ['flash-success', 'verified', 'Akun terverifikasi. KTP & SIM Anda sudah divalidasi admin.'],
   menunggu_verifikasi: ['flash-info', 'hourglass_top', 'Dokumen Anda sedang diverifikasi admin (maks. 1×24 jam). Pemesanan dibuka setelah akun terverifikasi.'],
@@ -47,7 +49,7 @@ const statusInfo = {
       </form>
 
       <form method="post" action="<%- url('profil/dokumen') %>" enctype="multipart/form-data" class="card p-5 md:p-6 flex flex-col gap-5 scroll-mt-28" id="dokumen"
-            data-confirm="Mengganti data SIM atau foto dokumen akan mengirim akun Anda ke antrean verifikasi ulang. Lanjutkan?">
+            data-sim-form data-confirm="Mengganti data SIM atau foto dokumen akan mengirim akun Anda ke antrean verifikasi ulang. Lanjutkan?">
         <%- csrf_field() %>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
           <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick bg-primary-container"></span> Legalitas Mengemudi (KTP &amp; SIM)</h2>
@@ -56,13 +58,14 @@ const statusInfo = {
         <div>
           <span class="label">Kategori Izin Mengemudi (Jenis SIM) <span class="req">*</span></span>
           <div class="grid grid-cols-3 gap-2">
-            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'Keduanya']]) { %>
-              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- val('jenis_sim', u.jenis_sim) === k ? ' checked' : '' %>><span class="chip w-full flex-col py-3 gap-1"><%- icon(ic) %><%- lb %></span></label>
+            <% for (const [k, ic, lb] of [['A', 'directions_car', 'SIM A (Mobil)'], ['C', 'two_wheeler', 'SIM C (Motor)'], ['A_C', 'commute', 'SIM A dan C']]) { %>
+              <label><input type="radio" name="jenis_sim" value="<%- k %>" class="peer sr-only"<%- jenisSim === k ? ' checked' : '' %>><span class="chip w-full flex-col py-3 gap-1"><%- icon(ic) %><%- lb %></span></label>
             <% } %>
-          </div>
+          </div><%- field_error(errors, 'jenis_sim') %>
         </div>
+        <% if (u.no_sim) { %><p class="hint">Nomor SIM lama: <strong><%= u.no_sim %></strong>. Isi nomor untuk setiap golongan yang Anda pilih saat memperbarui dokumen.</p><% } %>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div><label class="label" for="no_sim">Nomor SIM <span class="req">*</span></label><div class="field"><%- icon('featured_play_list') %><input id="no_sim" name="no_sim" value="<%- val('no_sim', u.no_sim) %>" class="input<%= invalid(errors, 'no_sim') %>" inputmode="numeric" maxlength="14" pattern="[0-9]{14}" data-digits="14" data-digits-msg="No. SIM harus 14 digit" placeholder="14 digit angka" required></div><%- field_error(errors, 'no_sim') %></div>
+          <%- view_partial('partials/nomor_sim', { jenis: jenisSim, nomor: u, errors }) %>
           <div><label class="label" for="masa_berlaku_sim">Masa Berlaku SIM Hingga <span class="req">*</span></label><div class="field"><%- icon('calendar_today') %><input id="masa_berlaku_sim" type="date" name="masa_berlaku_sim" value="<%- val('masa_berlaku_sim', u.masa_berlaku_sim) %>" class="input<%= invalid(errors, 'masa_berlaku_sim') %>" required></div><%- field_error(errors, 'masa_berlaku_sim') %></div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

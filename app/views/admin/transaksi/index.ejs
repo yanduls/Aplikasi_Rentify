@@ -5,7 +5,7 @@ const tabs = [['', 'Semua'], ['menunggu_pembayaran', 'Belum Bayar'], ['menunggu_
 const totalSemua = Object.values(hitung).reduce((a, b) => a + b, 0);
 -%>
 <div class="flex flex-col gap-6">
-  <%- view_partial('admin/_judul', { judul: 'Reservasi & Serah Terima', sub: 'Admin.kelolaTransaksi() — pantau setiap reservasi dari pembayaran hingga pengembalian unit.' }) %>
+  <%- view_partial('admin/_judul', { judul: 'Reservasi & Serah Terima', sub: 'Pantau setiap reservasi dari pembayaran hingga pengembalian unit.' }) %>
   <div class="card p-4 flex flex-col gap-4">
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
       <nav class="flex gap-2 overflow-x-auto pb-1" aria-label="Filter status">

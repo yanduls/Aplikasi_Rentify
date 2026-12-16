@@ -32,6 +32,9 @@ INSERT INTO `user` (id_user, nama_lengkap, email, password, no_telepon, alamat, 
 (6, 'Rina Kartika',   'rina@rentify.id',    @pw_user, '082233445566', 'Jl. Malioboro No. 5, Yogyakarta 55271', '3471056704990006', 'C',   'uploads/dokumen/ktp-6.png', 'uploads/dokumen/sim-6.png', '9904-6700-2231', 'BSI - 7123456789 - Rina Kartika', '2029-04-27', 'menunggu_verifikasi'),
 (7, 'Agus Salim',     'agus@rentify.id',    @pw_user, '081399887766', 'Jl. Diponegoro No. 40, Surabaya 60241', '3578011503850007', 'A',   'uploads/dokumen/ktp-7.png', 'uploads/dokumen/sim-7.png', '8503-1500-9090', 'Mandiri - 1420001112223 - Agus Salim', '2025-03-15', 'ditolak');
 
+UPDATE `user` SET no_sim_a = no_sim, no_sim = NULL WHERE jenis_sim = 'A' AND no_sim IS NOT NULL;
+UPDATE `user` SET no_sim_c = no_sim, no_sim = NULL WHERE jenis_sim = 'C' AND no_sim IS NOT NULL;
+
 -- ---------------------------------------------------------------- Kategori
 INSERT INTO kategori (id_kategori, nama_kategori, jenis_kendaraan, id_admin) VALUES
 (1, 'MPV Family',          'mobil', 1),
@@ -44,13 +47,13 @@ INSERT INTO kategori (id_kategori, nama_kategori, jenis_kendaraan, id_admin) VAL
 INSERT INTO kendaraan (id_kendaraan, id_kategori, merek, model, tahun, plat_nomor, transmisi, bahan_bakar, kapasitas_penumpang, foto_kendaraan, deskripsi, pajak_tahunan, masaBerlaku_stnk, hargaSewa_perJam, durasi_min, durasi_max, status_kendaraan, id_admin) VALUES
 (1,  1, 'Toyota',     'Innova Zenix 2.0 V',     2023, 'B 1245 SOH', 'automatic', 'bensin',  7, 'uploads/kendaraan/mobil/toyota-innova-zenix-2-0-v.jpg', 'MPV keluarga 7 kursi dengan kabin lega, 4 koper, captain seat baris kedua, dan GPS siaga.', DATE_ADD(CURDATE(), INTERVAL 13 MONTH), DATE_ADD(CURDATE(), INTERVAL 37 MONTH),  85000, 3, 720, 'disewa',    1),
 (2,  2, 'Honda',      'HR-V RS Turbo',          2022, 'B 8821 KLO', 'automatic', 'bensin',  5, 'uploads/kendaraan/mobil/honda-hr-v-rs-turbo.jpg', 'Compact SUV bertenaga turbo dengan Honda Sensing, cocok untuk perjalanan luar kota.', DATE_ADD(CURDATE(), INTERVAL 10 MONTH), DATE_ADD(CURDATE(), INTERVAL 34 MONTH),  75000, 3, 720, 'disewa',    1),
-(3,  2, 'Hyundai',    'Ioniq 5 Signature',      2023, 'B 1902 EVX', 'automatic', 'listrik', 5, 'uploads/kendaraan/mobil/hyundai-ioniq-5-signature.svg', 'SUV listrik jarak tempuh 450 km, termasuk kartu pengisian SPKLU.', DATE_ADD(CURDATE(), INTERVAL 8 MONTH),  DATE_ADD(CURDATE(), INTERVAL 44 MONTH), 110000, 3, 720, 'tersedia',  1),
+(3,  2, 'Hyundai',    'Ioniq 5 Signature',      2023, 'B 1902 EVX', 'automatic', 'listrik', 5, 'uploads/kendaraan/mobil/hyundai-ioniq-5-signature.jpg', 'SUV listrik jarak tempuh 450 km, termasuk kartu pengisian SPKLU.', DATE_ADD(CURDATE(), INTERVAL 8 MONTH),  DATE_ADD(CURDATE(), INTERVAL 44 MONTH), 110000, 3, 720, 'tersedia',  1),
 (4,  4, 'Honda',      'PCX 160 ABS',            2023, 'B 3451 TGB', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/honda-pcx-160-abs.jpg', 'Skuter matic nyaman untuk harian. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 6 MONTH),  DATE_ADD(CURDATE(), INTERVAL 30 MONTH),  25000, 3, 336, 'tersedia',  1),
-(5,  5, 'Yamaha',     'XMAX 250 Connected',     2023, 'B 6701 PWQ', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-xmax-250-connected.jpg', 'Maxi scooter touring dengan phone mount dan port GPS.', DATE_ADD(CURDATE(), INTERVAL 9 MONTH),  DATE_ADD(CURDATE(), INTERVAL 33 MONTH),  45000, 3, 336, 'tersedia',  1),
+(5,  5, 'Yamaha',     'XMAX 250 Connected',     2023, 'B 6701 PWQ', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-xmax-250-connected.jpg', 'Maxi scooter touring dengan phone mount dan port GPS.', DATE_ADD(CURDATE(), INTERVAL 9 MONTH),  DATE_ADD(CURDATE(), INTERVAL 33 MONTH),  35000, 3, 336, 'tersedia',  1),
 (6,  1, 'Mitsubishi', 'Xpander Ultimate',       2022, 'B 4429 UIO', 'automatic', 'bensin',  7, 'uploads/kendaraan/mobil/mitsubishi-xpander-ultimate.jpg', 'MPV crossover dengan asuransi all-risk aktif.', DATE_ADD(CURDATE(), INTERVAL 4 MONTH),  DATE_ADD(CURDATE(), INTERVAL 28 MONTH),  60000, 3, 720, 'tersedia',  1),
 (7,  1, 'Toyota',     'Avanza 1.5 G',           2023, 'B 2419 PQR', 'automatic', 'bensin',  7, 'uploads/kendaraan/mobil/toyota-avanza-1-5-g.jpg', 'MPV hemat bahan bakar dengan double blower AC.', DATE_ADD(CURDATE(), INTERVAL 7 MONTH),  DATE_ADD(CURDATE(), INTERVAL 31 MONTH),  47000, 3, 720, 'tersedia',  1),
 (8,  1, 'Hyundai',    'Stargazer X',            2023, 'B 9081 GHI', 'automatic', 'bensin',  7, 'uploads/kendaraan/mobil/hyundai-stargazer-x.jpg', 'MPV modern dengan fitur keselamatan SmartSense.', DATE_ADD(CURDATE(), INTERVAL 11 MONTH), DATE_ADD(CURDATE(), INTERVAL 35 MONTH),  55000, 3, 720, 'tersedia',  2),
-(9,  4, 'Yamaha',     'NMAX Connected 165',     2024, 'B 5512 NMX', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-nmax-connected-165.jpg', 'Skuter premium keyless smart key, bagasi luas.', DATE_ADD(CURDATE(), INTERVAL 12 MONTH), DATE_ADD(CURDATE(), INTERVAL 48 MONTH),  16000, 3, 336, 'tersedia',  2),
+(9,  4, 'Yamaha',     'NMAX Connected 165',     2024, 'B 5512 NMX', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-nmax-connected-165.jpg', 'Skuter premium keyless smart key, bagasi luas.', DATE_ADD(CURDATE(), INTERVAL 12 MONTH), DATE_ADD(CURDATE(), INTERVAL 48 MONTH),  25000, 3, 336, 'tersedia',  2),
 (10, 3, 'Honda',      'Brio RS',                2023, 'B 7720 BRS', 'manual',   'bensin',  5, 'uploads/kendaraan/mobil/honda-brio-rs.jpg', 'City car lincah dan irit untuk dalam kota.', DATE_ADD(CURDATE(), INTERVAL 20 DAY),  DATE_ADD(CURDATE(), INTERVAL 26 MONTH),  35000, 3, 720, 'tersedia',  2),
 (11, 3, 'Honda',      'City Hatchback RS',      2023, 'B 3310 CTY', 'automatic', 'bensin',  5, 'uploads/kendaraan/mobil/honda-city-hatchback-rs.jpg', 'Hatchback sporty dengan kabin senyap dan bagasi fleksibel.', DATE_ADD(CURDATE(), INTERVAL 5 MONTH),  DATE_ADD(CURDATE(), INTERVAL 29 MONTH),  45000, 3, 720, 'tersedia',  2),
 (12, 5, 'Kawasaki',   'Ninja 250 FI',           2022, 'B 4250 KWS', 'manual',   'bensin',  2, 'uploads/kendaraan/motor/kawasaki-ninja-250-fi.jpg', 'Motor sport 250 cc untuk touring akhir pekan.', DATE_ADD(CURDATE(), INTERVAL 3 MONTH),  DATE_ADD(CURDATE(), INTERVAL 27 MONTH),  40000, 3, 336, 'tersedia',  1),
@@ -59,10 +62,10 @@ INSERT INTO kendaraan (id_kendaraan, id_kategori, merek, model, tahun, plat_nomo
 (15, 1, 'Toyota',     'Calya G Manual',         2023, 'B 1518 CLY', 'manual',    'bensin',  7, 'uploads/kendaraan/mobil/toyota-calya-g-manual.jpg', 'MPV 7 kursi irit dan lincah, cocok untuk keluarga dan perjalanan dalam kota.', DATE_ADD(CURDATE(), INTERVAL 9 MONTH),  DATE_ADD(CURDATE(), INTERVAL 33 MONTH),  45000, 3, 720, 'tersedia',  1),
 (16, 1, 'Daihatsu',   'Sigra X MT',             2023, 'B 1619 SGR', 'manual',    'bensin',  7, 'uploads/kendaraan/mobil/daihatsu-sigra-x-mt.jpg', 'MPV 7 kursi ekonomis dengan bagasi lega dan konsumsi bahan bakar hemat.', DATE_ADD(CURDATE(), INTERVAL 8 MONTH),  DATE_ADD(CURDATE(), INTERVAL 32 MONTH),  45000, 3, 720, 'tersedia',  1),
 (17, 1, 'Daihatsu',   'Xenia 1.5',              2023, 'B 1720 XNA', 'manual',    'bensin',  7, 'uploads/kendaraan/mobil/daihatsu-xenia-1-5.jpg', 'MPV keluarga bermesin 1.5 L dengan kabin luas dan AC double blower.', DATE_ADD(CURDATE(), INTERVAL 10 MONTH), DATE_ADD(CURDATE(), INTERVAL 34 MONTH),  55000, 3, 720, 'tersedia',  1),
-(18, 4, 'Piaggio',    'Vespa Sprint',                2023, 'B 4018 VSP', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/piaggio-vespa-sprint.jpg', 'Skuter matic klasik bergaya Italia, elegan untuk harian maupun jalan santai. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 7 MONTH),  DATE_ADD(CURDATE(), INTERVAL 31 MONTH),  40000, 3, 336, 'tersedia',  1),
-(19, 4, 'Yamaha',     'Aerox Connected 155',         2024, 'B 4119 AXR', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-aerox-connected-155.jpg', 'Skuter matic sporty bertenaga 155 cc dengan konektivitas Y-Connect. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 10 MONTH), DATE_ADD(CURDATE(), INTERVAL 42 MONTH),  30000, 3, 336, 'tersedia',  1),
-(20, 4, 'Honda',      'Scoopy',                      2024, 'B 4220 SCP', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/honda-scoopy.jpg', 'Skuter matic bergaya retro yang ringan dan lincah di dalam kota. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 11 MONTH), DATE_ADD(CURDATE(), INTERVAL 43 MONTH),  22000, 3, 336, 'tersedia',  1),
-(21, 4, 'Honda',      'Beat',                        2024, 'B 4321 BET', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/honda-beat.jpg', 'Skuter matic irit dan ringan, pilihan ekonomis untuk mobilitas harian. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 12 MONTH), DATE_ADD(CURDATE(), INTERVAL 44 MONTH),  20000, 3, 336, 'tersedia',  1);
+(18, 4, 'Piaggio',    'Vespa Sprint',                2023, 'B 4018 VSP', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/piaggio-vespa-sprint.jpg', 'Skuter matic klasik bergaya Italia, elegan untuk harian maupun jalan santai. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 7 MONTH),  DATE_ADD(CURDATE(), INTERVAL 31 MONTH),  31250, 3, 336, 'tersedia',  1),
+(19, 4, 'Yamaha',     'Aerox Connected 155',         2024, 'B 4119 AXR', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/yamaha-aerox-connected-155.jpg', 'Skuter matic sporty bertenaga 155 cc dengan konektivitas Y-Connect. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 10 MONTH), DATE_ADD(CURDATE(), INTERVAL 42 MONTH),  22500, 3, 336, 'tersedia',  1),
+(20, 4, 'Honda',      'Scoopy',                      2024, 'B 4220 SCP', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/honda-scoopy.jpg', 'Skuter matic bergaya retro yang ringan dan lincah di dalam kota. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 11 MONTH), DATE_ADD(CURDATE(), INTERVAL 43 MONTH),  18750, 3, 336, 'tersedia',  1),
+(21, 4, 'Honda',      'Beat',                        2024, 'B 4321 BET', 'automatic', 'bensin',  2, 'uploads/kendaraan/motor/honda-beat.jpg', 'Skuter matic irit dan ringan, pilihan ekonomis untuk mobilitas harian. Termasuk 2 helm SNI dan jas hujan.', DATE_ADD(CURDATE(), INTERVAL 12 MONTH), DATE_ADD(CURDATE(), INTERVAL 44 MONTH),  13750, 3, 336, 'tersedia',  1);
 
 -- Tambahan unit: setiap model punya 3 unit (unit asli + 2 unit tambahan dengan plat berbeda)
 INSERT INTO kendaraan (id_kategori, merek, model, tahun, plat_nomor, transmisi, bahan_bakar, kapasitas_penumpang, foto_kendaraan, deskripsi, pajak_tahunan, masaBerlaku_stnk, hargaSewa_perJam, durasi_min, durasi_max, status_kendaraan, id_admin)
@@ -78,7 +81,7 @@ UPDATE kendaraan SET lokasi_lat = -6.2297465, lokasi_lng = 106.8295210, lokasi_d
 UPDATE kendaraan SET lokasi_lat = -6.5971469, lokasi_lng = 106.8060388, lokasi_diperbarui = NOW() - INTERVAL 3 HOUR   WHERE id_kendaraan = 2;
 
 -- ---------------------------------------------------------------- Reservasi
--- Biaya sewa = paket 24 jam (8 x tarif per jam) per hari penuh + sisa jam (maks. 1 paket); diskon 10% untuk sewa >= 72 jam.
+-- Biaya sewa = paket 24 jam (8 x tarif per jam) per hari penuh + sisa jam (maks. 1 paket).
 INSERT INTO reservasi (id_reservasi, kode_reservasi, id_user, id_kendaraan, tanggal_mulai, tanggal_selesai, batas_pembayaran, durasi_hari, status_reservasi, biaya_sewa) VALUES
 -- R1 Budi · Innova · sedang berjalan, jatuh tempo kembali jam ini (contoh inspeksi pengembalian)
 (1,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 4 DAY,  '%Y%m%d'), '-8891'), 1, 1,  @h - INTERVAL 57 HOUR, @h, @h - INTERVAL 81 HOUR, 3, 'berjalan',            2040000),
@@ -87,7 +90,7 @@ INSERT INTO reservasi (id_reservasi, kode_reservasi, id_user, id_kendaraan, tang
 -- R3 Dimas · Xpander · selesai, ada denda kerusakan, tagihan denda menunggu pembayaran
 (3,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 5 DAY,  '%Y%m%d'), '-1102'), 3, 6,  @h - INTERVAL 72 HOUR, @h - INTERVAL 24 HOUR, @h - INTERVAL 119 HOUR, 2, 'selesai',             960000),
 -- R4 Jessica · Stargazer · selesai
-(4,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 12 DAY, '%Y%m%d'), '-7741'), 4, 8,  @h - INTERVAL 10 DAY,  @h - INTERVAL 7 DAY, @h - INTERVAL 287 HOUR, 3, 'selesai',            1188000),
+(4,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 12 DAY, '%Y%m%d'), '-7741'), 4, 8,  @h - INTERVAL 10 DAY,  @h - INTERVAL 7 DAY, @h - INTERVAL 287 HOUR, 3, 'selesai',            1320000),
 -- R5 Hendra · Avanza · selesai
 (5,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 9 DAY,  '%Y%m%d'), '-9923'), 5, 7,  @h - INTERVAL 8 DAY,   @h - INTERVAL 7 DAY, @h - INTERVAL 215 HOUR, 1, 'selesai',             376000),
 -- R6 Budi · PCX · menunggu pembayaran (hitung mundur 45 menit)
@@ -96,7 +99,7 @@ INSERT INTO reservasi (id_reservasi, kode_reservasi, id_user, id_kendaraan, tang
 (7,  CONCAT('RN-', DATE_FORMAT(NOW(), '%Y%m%d'), '-3326'),                 4, 3,  @h + INTERVAL 3 DAY,   @h + INTERVAL 5 DAY, NOW() + INTERVAL 40 MINUTE, 2, 'menunggu_verifikasi', 1760000),
 -- R8 Budi · Fortuner · terkonfirmasi, diambil 2 jam lagi
 (8,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 1 DAY,  '%Y%m%d'), '-6650'), 1, 14, @h + INTERVAL 2 HOUR,  @h + INTERVAL 50 HOUR, @h - INTERVAL 23 HOUR, 2, 'dikonfirmasi',        1520000),
--- R9 Hendra · NMAX · kedaluwarsa (tidak dibayar)
+-- R9 Hendra · NMAX · kedaluwarsa (tidak dibayar, memakai tarif lama saat dipesan)
 (9,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 6 DAY,  '%Y%m%d'), '-2208'), 5, 9,  @h - INTERVAL 5 DAY,   @h - INTERVAL 4 DAY, @h - INTERVAL 143 HOUR, 1, 'kedaluwarsa',         128000),
 -- R10 Dimas · Brio · dibatalkan penyewa sebelum membayar
 (10, CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 3 DAY,  '%Y%m%d'), '-4471'), 3, 10, @h + INTERVAL 4 DAY,   @h + INTERVAL 5 DAY, @h - INTERVAL 71 HOUR, 1, 'dibatalkan',          280000),
@@ -110,7 +113,7 @@ INSERT INTO pembayaran (id_reservasi, status_pembayaran, jumlah_pembayaran, tgl_
 (1, 'terverifikasi',       2040000, @h - INTERVAL 82 HOUR,     'virtual_account', NULL,                              'sewa_deposit', 1),
 (2, 'terverifikasi',       750000, @h - INTERVAL 48 HOUR,     'qris', 'uploads/pembayaran/bukti-2.png', 'sewa_deposit', 1),
 (3, 'terverifikasi',       960000, @h - INTERVAL 120 HOUR,    'qris',            NULL,                              'sewa_deposit', 2),
-(4, 'terverifikasi',       1188000, @h - INTERVAL 288 HOUR,    'virtual_account', NULL,                              'sewa_deposit', 1),
+(4, 'terverifikasi',       1320000, @h - INTERVAL 288 HOUR,    'virtual_account', NULL,                              'sewa_deposit', 1),
 (5, 'terverifikasi',        376000, @h - INTERVAL 216 HOUR,    'virtual_account',           NULL,                              'sewa_deposit', 2),
 (6, 'menunggu_pembayaran',  200000, NULL,                      NULL,              NULL,                              'sewa_deposit', NULL),
 (7, 'menunggu_verifikasi', 1760000, NOW() - INTERVAL 20 MINUTE,'qris', 'uploads/pembayaran/bukti-7.png', 'sewa_deposit', NULL),
@@ -128,7 +131,7 @@ INSERT INTO transaksi (id_reservasi, tgl_pengambilan, tgl_pengembalian, odometer
 (1,  @h - INTERVAL 57 HOUR + INTERVAL 10 MINUTE, NULL, 24150, NULL, 100, NULL, NULL, 0, 0, 0, 0, 1),
 (2,  @h - INTERVAL 24 HOUR + INTERVAL 5 MINUTE,  NULL, 18320, NULL, 100, NULL, NULL, 0, 0, 0, 0, 2),
 (3,  @h - INTERVAL 72 HOUR,  @h - INTERVAL 24 HOUR + INTERVAL 20 MINUTE, 30100, 30540, 100, 100, 'rusak_ringan', 0, 250000, 0, 1210000, 1),
-(4,  @h - INTERVAL 10 DAY,   @h - INTERVAL 7 DAY - INTERVAL 15 MINUTE,  12880, 13410, 100, 100, 'baik',         0,      0, 0, 1188000, 1),
+(4,  @h - INTERVAL 10 DAY,   @h - INTERVAL 7 DAY - INTERVAL 15 MINUTE,  12880, 13410, 100, 100, 'baik',         0,      0, 0, 1320000, 1),
 (5,  @h - INTERVAL 8 DAY,    @h - INTERVAL 7 DAY + INTERVAL 30 MINUTE,  40210, 40395, 100, 100, 'baik',         0,      0, 0,  376000, 2),
 (11, @h - INTERVAL 30 DAY,   @h - INTERVAL 29 DAY + INTERVAL 3 HOUR,    20550, 20830, 100, NULL, 'baik',    135000,      0,      0, 495000, 1),
 (12, @h - INTERVAL 14 DAY,   @h - INTERVAL 13 DAY + INTERVAL 30 MINUTE,  8800,  9120, 100, NULL, 'rusak_berat',  0, 800000,      0, 1120000, 2);

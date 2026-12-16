@@ -1,6 +1,8 @@
 <%
 /* v (atau null), kategori */
 const { Kendaraan } = models;
+const wajibBaru = v ? '' : ' required';
+const tandaWajib = v ? '' : ' <span class="req">*</span>';
 const o = (k, d = '') => old(k, (v && v[k] !== null && v[k] !== undefined) ? v[k] : d);
 const inp = (name, label, type = 'text', extra = '', hint = '') => {
   return '<div><label class="label" for="' + name + '">' + label + ' <span class="req">*</span></label><input id="' + name + '" name="' + name + '" type="' + type + '" value="' + o(name) + '" class="input' + invalid(errors, name) + '" ' + extra + ' required>'
@@ -11,6 +13,7 @@ const inp = (name, label, type = 'text', extra = '', hint = '') => {
   <div>
     <a href="<%- url('admin/kendaraan') %>" class="text-label-sm text-primary hover:underline flex items-center gap-1 mb-1"><%- icon('arrow_back', 'text-[16px]') %> Manajemen Armada</a>
     <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight"><%- v ? 'Ubah ' + e(nama_kendaraan(v)) : 'Tambah Kendaraan' %></h1>
+    <p class="text-body-sm text-on-surface-variant"><%- v ? 'Kendaraan.ubahKendaraan()' : 'Kendaraan.tambahKendaraan()' %> — semua kolom mengikuti entitas Kendaraan pada ERD.</p>
   </div>
   <form method="post" action="<%- url('admin/kendaraan/simpan') %>" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     <%- csrf_field() %>
@@ -30,15 +33,15 @@ const inp = (name, label, type = 'text', extra = '', hint = '') => {
           <%- inp('kapasitas_penumpang', 'Kapasitas Penumpang', 'number', 'min="1" max="60"') %>
           <div><label class="label" for="transmisi">Transmisi <span class="req">*</span></label><select id="transmisi" name="transmisi" class="input" required><% for (const t of Kendaraan.TRANSMISI) { %><option value="<%- t %>"<%- o('transmisi') === t ? ' selected' : '' %>><%- label_transmisi(t) %></option><% } %></select></div>
           <div><label class="label" for="bahan_bakar">Bahan Bakar <span class="req">*</span></label><select id="bahan_bakar" name="bahan_bakar" class="input" required><% for (const b of Kendaraan.BAHAN_BAKAR) { %><option value="<%- b %>"<%- o('bahan_bakar') === b ? ' selected' : '' %>><%- label_bbm(b) %></option><% } %></select></div>
-          <div class="md:col-span-2"><label class="label" for="gps_device_id">ID GPS Tracker</label><input id="gps_device_id" name="gps_device_id" type="text" value="<%- o('gps_device_id') %>" maxlength="40" placeholder="IMEI / ID perangkat, mis. 864893030123456" class="input<%= invalid(errors, 'gps_device_id') %>">
-            <p class="hint">Opsional. Harus sama dengan device_id yang dikirim tracker ke Rentify agar lokasi unit muncul di Lokasi Armada.</p><%- field_error(errors, 'gps_device_id') %></div>
-          <div class="md:col-span-2"><label class="label" for="deskripsi">Deskripsi</label><textarea id="deskripsi" name="deskripsi" rows="3" maxlength="1000" class="input"><%- o('deskripsi') %></textarea></div>
+          <div class="md:col-span-2"><label class="label" for="gps_device_id">ID GPS Tracker<%- tandaWajib %></label><input id="gps_device_id" name="gps_device_id" type="text" value="<%- o('gps_device_id') %>" maxlength="40" placeholder="IMEI / ID perangkat, mis. 864893030123456" class="input<%= invalid(errors, 'gps_device_id') %>"<%- wajibBaru %>>
+            <p class="hint">Harus sama dengan device_id yang dikirim tracker ke Rentify agar lokasi unit muncul di Lokasi Armada.</p><%- field_error(errors, 'gps_device_id') %></div>
+          <div class="md:col-span-2"><label class="label" for="deskripsi">Deskripsi<%- tandaWajib %></label><textarea id="deskripsi" name="deskripsi" rows="3" maxlength="1000" class="input<%= invalid(errors, 'deskripsi') %>"<%- wajibBaru %>><%- o('deskripsi') %></textarea><%- field_error(errors, 'deskripsi') %></div>
         </div>
       </section>
       <section class="card p-5 md:p-6 flex flex-col gap-4">
         <h2 class="flex items-center gap-3 text-title-md font-semibold"><span class="tick bg-secondary"></span> Tarif &amp; Durasi</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <%- inp('hargaSewa_perJam', 'Harga Sewa per Jam (Rp)', 'number', 'min="1000" step="500"', 'Paket 24 jam otomatis = ' + intval(config('aturan.paket_harian_kali')) + ' × tarif per jam.') %>
+          <%- inp('hargaSewa_perJam', 'Harga Sewa per Jam (Rp)', 'number', 'min="1000" step="0.01"', 'Paket 24 jam otomatis = ' + intval(config('aturan.paket_harian_kali')) + ' × tarif per jam.') %>
           <%- inp('durasi_min', 'Durasi Minimal (jam)', 'number', 'min="1"') %>
           <%- inp('durasi_max', 'Durasi Maksimal (jam)', 'number', 'min="1"', '720 jam = 30 hari.') %>
         </div>
@@ -53,11 +56,11 @@ const inp = (name, label, type = 'text', extra = '', hint = '') => {
     </div>
     <aside class="flex flex-col gap-4 lg:sticky lg:top-24">
       <section class="card p-5 flex flex-col gap-3">
-        <h2 class="text-title-md font-semibold">Foto Kendaraan</h2>
+        <h2 class="text-title-md font-semibold">Foto Kendaraan<%- tandaWajib %></h2>
         <img id="pv-foto" src="<%= foto_kendaraan(v ? v.foto_kendaraan : null) %>" alt="" class="w-full aspect-[16/10] object-cover rounded-lg bg-surface-container-low">
         <label class="dropzone !p-4" data-dropzone>
-          <input type="file" name="foto_kendaraan" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-foto" data-preview="pv-foto">
-          <%- icon('add_photo_alternate', 'text-primary text-[24px]') %><span class="text-label-sm mt-1" id="lbl-foto"><%- v ? 'Ganti foto (opsional)' : 'Unggah foto (opsional)' %></span><span class="text-[11px] text-gray-400">JPG/PNG/WEBP maks. 5 MB</span>
+          <input type="file" name="foto_kendaraan" accept="image/jpeg,image/png,image/webp" data-file-label="lbl-foto" data-preview="pv-foto"<%- wajibBaru %>>
+          <%- icon('add_photo_alternate', 'text-primary text-[24px]') %><span class="text-label-sm mt-1" id="lbl-foto"><%= v ? 'Ganti foto (opsional)' : 'Unggah foto kendaraan' %></span><span class="text-[11px] text-gray-400">JPG/PNG/WEBP maks. 5 MB</span>
         </label><%- field_error(errors, 'foto_kendaraan') %>
       </section>
       <button class="btn-primary btn-lg w-full"><%- icon('save') %> <%- v ? 'Simpan Perubahan' : 'Tambah ke Armada' %></button>

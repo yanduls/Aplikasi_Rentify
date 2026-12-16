@@ -10,7 +10,7 @@ const { config, time, strtotime, sim_cocok, label_sim, tgl_panjang } = require('
 /**
  * Class diagram: User (penyewa)
  *  - id_user, nama_lengkap, email, password, no_telepon, alamat, nik, foto_ktp, foto_sim,
- *    jenis_sim, masaBerlaku_sim, no_sim, rekening_deposit, status_akun
+ *    jenis_sim, masaBerlaku_sim, no_sim_a, no_sim_c, rekening_deposit, status_akun
  *  + daftar() + login(email, password) + ubahProfile() + lihatRiwayat() + logout()
  */
 const JENIS_SIM = ['A', 'C', 'A_C'];
@@ -54,6 +54,30 @@ async function nikDipakai(nik, kecuali = null) {
   return !!(await DB.value('SELECT 1 FROM `user` WHERE nik = ? AND id_user <> ?', [nik, kecuali ?? 0]));
 }
 
+function golonganSim(jenis) {
+  return JENIS_SIM.includes(jenis) ? jenis.split('_') : [];
+}
+
+function validasiNomorSim(v, sebelumnya = {}) {
+  const nomor = { no_sim_a: null, no_sim_c: null };
+  for (const golongan of golonganSim(v.value('jenis_sim'))) {
+    const field = 'no_sim_' + golongan.toLowerCase();
+    const label = 'Nomor SIM ' + golongan;
+    const nilai = v.value(field);
+    const jumlahDigit = nilai.replace(/-/g, '').length;
+    v.required(field, label).max(field, 30, label);
+    v.custom(nilai === sebelumnya[field] || (/^[0-9-]+$/.test(nilai) && jumlahDigit >= 8 && jumlahDigit <= 16),
+      field, label + ' berisi 8–16 digit angka (boleh dipisahkan tanda hubung).');
+    nomor[field] = nilai;
+  }
+  return nomor;
+}
+
+function nomorSimTerdaftar(u) {
+  const nomor = [['SIM A', u.no_sim_a], ['SIM C', u.no_sim_c]].filter(([, nilai]) => nilai);
+  return nomor.length ? nomor : [['SIM (data lama)', u.no_sim]];
+}
+
 /** Pendaftaran penyewa baru; akun menunggu validasi KTP & SIM oleh admin. */
 async function daftar(data) {
   return DB.insert('user', {
@@ -66,7 +90,8 @@ async function daftar(data) {
     jenis_sim: data.jenis_sim,
     foto_ktp: data.foto_ktp,
     foto_sim: data.foto_sim,
-    no_sim: data.no_sim,
+    no_sim_a: data.no_sim_a,
+    no_sim_c: data.no_sim_c,
     masa_berlaku_sim: data.masa_berlaku_sim,
     status_akun: 'menunggu_verifikasi',
   });
@@ -94,16 +119,14 @@ async function logout() {
 
 /** Ubah profil. Mengganti dokumen KTP/SIM mengembalikan akun ke antrean verifikasi. */
 async function ubahProfile(id, data) {
-  const allowed = ['nama_lengkap', 'no_telepon', 'alamat', 'jenis_sim', 'no_sim', 'masa_berlaku_sim', 'foto_ktp', 'foto_sim', 'email'];
+  const dokumen = ['foto_ktp', 'foto_sim', 'jenis_sim', 'no_sim', 'no_sim_a', 'no_sim_c', 'masa_berlaku_sim'];
+  const allowed = ['nama_lengkap', 'no_telepon', 'alamat', 'email', ...dokumen];
   const set = {};
   for (const k of allowed) if (data[k] !== undefined) set[k] = data[k];
-  const dokumen = ['foto_ktp', 'foto_sim', 'jenis_sim', 'no_sim', 'masa_berlaku_sim'];
-  const dokumenBerubah = dokumen.some((k) => set[k] !== undefined && set[k] !== null);
   const u = await find(id);
+  const dokumenBerubah = dokumen.some((k) => k in set && String(set[k] ?? '') !== String(u[k] ?? ''));
   if (dokumenBerubah && ['aktif', 'ditolak'].includes(u.status_akun)) {
-    // perubahan data legalitas perlu dicek ulang admin
-    const berbeda = dokumen.some((k) => set[k] !== undefined && set[k] !== null && String(set[k]) !== String(u[k] ?? ''));
-    if (berbeda) set.status_akun = 'menunggu_verifikasi';
+    set.status_akun = 'menunggu_verifikasi';
   }
   if (Object.keys(set).length) {
     await DB.update('user', set, 'id_user = :id', { id });
@@ -201,6 +224,7 @@ async function cekTokenReset(token) {
 
 module.exports = {
   JENIS_SIM, STATUS, BANK,
+  golonganSim, validasiNomorSim, nomorSimTerdaftar,
   verifyPassword, find, findByEmail, emailDipakai, nikDipakai, daftar, login, logout,
   ubahProfile, ubahPassword, lihatRiwayat, perluTindakan, syaratSewa, buatTokenReset, cekTokenReset,
 };

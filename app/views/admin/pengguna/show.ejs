@@ -34,7 +34,9 @@ const exp = strtotime(u.masa_berlaku_sim) < strtotime('today');
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div class="tile"><p class="text-[11px] text-gray-400">NIK</p><p class="text-label-md font-mono tracking-wider"><%= u.nik %></p></div>
-        <div class="tile"><p class="text-[11px] text-gray-400">Nomor SIM</p><p class="text-label-md font-mono"><%= u.no_sim %></p></div>
+        <% for (const [label, nomor] of models.User.nomorSimTerdaftar(u)) { %>
+          <div class="tile"><p class="text-[11px] text-gray-400">Nomor <%= label %></p><p class="text-label-md font-mono"><%= nomor %></p></div>
+        <% } %>
         <div class="tile"><p class="text-[11px] text-gray-400">Golongan SIM</p><p class="text-label-md"><%= label_sim(u.jenis_sim) %></p></div>
         <div class="tile"><p class="text-[11px] text-gray-400">Berlaku s/d</p><p class="text-label-md <%= exp ? 'text-error' : 'text-secondary' %>"><%= tgl_panjang(u.masa_berlaku_sim) %></p></div>
       </div>

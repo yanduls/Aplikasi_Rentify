@@ -37,10 +37,9 @@ class KendaraanController extends Controller {
 
   /** tambahKendaraan() / ubahKendaraan() */
   async simpan() {
-    let id = this.intParam('id_kendaraan') || null;
+    const id = this.intParam('id_kendaraan') || null;
     const inp = { ...this.post };
     inp.plat_nomor = String(inp.plat_nomor ?? '').trim().replace(/\s+/g, ' ').toUpperCase();
-    inp.gps_device_id = String(inp.gps_device_id ?? '').trim();
     const v = new Validator(inp)
       .required('id_kategori', 'Kategori').required('merek', 'Merek').max('merek', 60, 'Merek')
       .required('model', 'Model').max('model', 80, 'Model')
@@ -56,17 +55,22 @@ class KendaraanController extends Controller {
       .required('durasi_max', 'Durasi maksimal').numeric('durasi_max', 'Durasi maksimal', 1)
       .max('deskripsi', 1000, 'Deskripsi')
       .max('gps_device_id', 40, 'ID GPS tracker');
+    const gpsDeviceId = v.value('gps_device_id');
+    if (!id) {
+      v.required('deskripsi', 'Deskripsi').required('gps_device_id', 'ID GPS tracker');
+      v.custom(this.req.uploadError || Upload.ada('foto_kendaraan'), 'foto_kendaraan', 'Unggah foto kendaraan.');
+    }
     v.custom(intval(v.value('tahun')) <= intval(date('Y')) + 1, 'tahun', 'Tahun tidak valid.');
     v.custom(intval(v.value('durasi_max')) >= intval(v.value('durasi_min')), 'durasi_max', 'Durasi maksimal harus ≥ durasi minimal.');
     v.custom((await Kategori.find(intval(v.value('id_kategori')))) !== null, 'id_kategori', 'Kategori tidak valid.');
     v.custom(!(await Kendaraan.platDipakai(inp.plat_nomor, id)), 'plat_nomor', 'Plat nomor sudah terdaftar.');
-    v.custom(inp.gps_device_id === '' || !(await Kendaraan.gpsDipakai(inp.gps_device_id, id)), 'gps_device_id', 'ID GPS tracker sudah dipakai kendaraan lain.');
+    v.custom(gpsDeviceId === '' || !(await Kendaraan.gpsDipakai(gpsDeviceId, id)), 'gps_device_id', 'ID GPS tracker sudah dipakai kendaraan lain.');
     if (v.fails()) {
       this.backWithErrors(v.errors(), 'admin/kendaraan/form', { id });
     }
     const [foto, err] = Upload.store('foto_kendaraan', 'kendaraan', false, true);
-    if (err) {
-      this.backWithErrors({ foto_kendaraan: err }, 'admin/kendaraan/form', { id });
+    if (err || (!id && !foto)) {
+      this.backWithErrors({ foto_kendaraan: err || 'Unggah foto kendaraan.' }, 'admin/kendaraan/form', { id });
     }
     const data = {
       id_kategori: intval(v.value('id_kategori')),
@@ -83,7 +87,7 @@ class KendaraanController extends Controller {
       hargaSewa_perJam: Number(v.value('hargaSewa_perJam')),
       durasi_min: intval(v.value('durasi_min')),
       durasi_max: intval(v.value('durasi_max')),
-      gps_device_id: inp.gps_device_id !== '' ? inp.gps_device_id : null,
+      gps_device_id: gpsDeviceId || null,
     };
     if (foto) {
       data.foto_kendaraan = foto;
@@ -96,7 +100,12 @@ class KendaraanController extends Controller {
       }
       flash('success', 'Data ' + data.merek + ' ' + data.model + ' diperbarui.');
     } else {
-      id = await Kendaraan.tambahKendaraan(data, Number(Auth.adminId()));
+      try {
+        await Kendaraan.tambahKendaraan(data, Number(Auth.adminId()));
+      } catch (err) {
+        Upload.deletePublic(foto);
+        throw err;
+      }
       flash('success', data.merek + ' ' + data.model + ' ditambahkan ke armada.');
     }
     redirect('admin/kendaraan');

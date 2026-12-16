@@ -8,7 +8,7 @@ Ada **8 tabel**, sama dengan 8 entitas di ERD. Nama tabel dan kolomnya ditulis p
 
 | Entitas ERD | Tabel | Kolom |
 |---|---|---|
-| User | `user` | id_user, nama_lengkap, email, password, no_telepon, **alamat**¹, nik, jenis_sim, foto_ktp, foto_sim, no_sim, rekening_deposit, masa_berlaku_sim, status_akun |
+| User | `user` | id_user, nama_lengkap, email, password, no_telepon, **alamat**¹, nik, jenis_sim, foto_ktp, foto_sim, no_sim_a, no_sim_c, no_sim (data lama), rekening_deposit, masa_berlaku_sim, status_akun |
 | Admin | `admin` | id_admin, nama, email, password, no_telepon |
 | Kategori | `kategori` | id_kategori, nama_kategori, jenis_kendaraan, id_admin (FK) |
 | Kendaraan | `kendaraan` | id_kendaraan, id_kategori (FK), merek, model, tahun, plat_nomor, transmisi, bahan_bakar, kapasitas_penumpang, foto_kendaraan, deskripsi, pajak_tahunan, masaBerlaku_stnk, hargaSewa_perJam, nilai_deposit, durasi_min, durasi_max, status_kendaraan, id_admin (FK) |
@@ -82,7 +82,7 @@ Ada beberapa perbedaan kecil di antara kedua diagram. Keputusan yang diambil di 
 | `tgl_mulai/tgl_selesai : date` (Class) vs `tanggal_mulai/tanggal_selesai` (ERD) | Mengikuti nama ERD; tipe dibuat **DATETIME** karena sewa dihitung per jam |
 | Transaksi di Class Diagram tidak punya atribut `total_bayar` (hanya method) | Kolom `total_bayar` dari ERD disimpan = biaya sewa + seluruh denda |
 | `rekening_deposit` hanya satu kolom, sementara desain meminta bank, nomor, dan nama pemilik | Disimpan dalam satu kolom dengan format `BANK - NOMOR - NAMA` |
-| Tidak ada tabel promo/diskon | Diskon long-trip dihitung oleh `hitungBiayaSewa()` dari konfigurasi; `biaya_sewa` menyimpan nilai bersih |
+| Tidak ada tabel promo/diskon | `hitungBiayaSewa()` menghitung tarif berdasarkan paket harian dan sisa jam |
 | Tidak ada tabel token reset sandi | Tautan reset ditandatangani HMAC (tidak perlu tabel tambahan) dan otomatis tidak berlaku setelah sandi diganti |
 
 Nilai enum yang dipakai:

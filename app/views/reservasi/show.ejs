@@ -151,21 +151,20 @@ const qrBits = (seed) => {
 
         <section class="card p-5 md:p-6 flex flex-col gap-4">
           <div class="flex items-start justify-between gap-3">
-            <div><h2 class="text-title-md font-bold">Unggah Bukti Pembayaran</h2><p class="text-body-sm text-on-surface-variant">Wajib. Lampirkan tangkapan layar / struk bukti bayar sebelum konfirmasi.</p></div>
-            <span class="px-2.5 py-1 rounded-full bg-red-50 text-red font-semibold text-label-sm shrink-0" data-bukti-tag>Wajib</span>
+            <div><h2 class="text-title-md font-bold">Unggah Bukti Pembayaran</h2><p class="text-body-sm text-on-surface-variant">Opsional. Lampirkan tangkapan layar bukti bayar bila ada.</p></div>
+            <span class="px-2.5 py-1 rounded-full bg-surface-container text-label-sm text-on-surface-variant shrink-0" data-bukti-tag>Opsional</span>
           </div>
           <label class="dropzone" data-dropzone>
-            <input type="file" name="bukti_pembayaran" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-file-label="label-bukti" data-bukti-input data-max-bytes="<%= Number(config('upload.max_bytes', 5242880)) %>" required>
+            <input type="file" name="bukti_pembayaran" accept="image/jpeg,image/png,image/webp,application/pdf" data-file-label="label-bukti">
             <span class="w-12 h-12 rounded-full bg-blue-50 text-primary flex items-center justify-center mb-2"><%- icon('cloud_upload', 'text-[26px]') %></span>
             <span class="text-label-md" id="label-bukti">Tarik file ke sini atau <span class="text-primary">pilih dokumen</span></span>
             <span class="text-label-sm text-gray-400 mt-1">Format JPG, PNG, WEBP, atau PDF (maks. 5 MB)</span>
           </label>
-          <p class="text-label-sm text-red hidden" data-bukti-error role="alert"></p>
           <% if (tagihan.bukti_pembayaran) { %>
             <div class="flex items-center gap-3 p-3 bg-surface rounded-lg"><span class="w-10 h-10 rounded-lg bg-green-50 text-secondary flex items-center justify-center"><%- icon('image') %></span>
-              <span class="flex-1 min-w-0"><a href="<%= file_url(tagihan.bukti_pembayaran) %>" target="_blank" class="text-label-md text-primary hover:underline">Bukti sebelumnya</a><span class="block text-[11px] text-gray-400">Pembayaran ulang wajib mengunggah bukti baru</span></span></div>
+              <span class="flex-1 min-w-0"><a href="<%= file_url(tagihan.bukti_pembayaran) %>" target="_blank" class="text-label-md text-primary hover:underline">Bukti sebelumnya</a><span class="block text-[11px] text-gray-400">Akan diganti bila Anda mengunggah berkas baru</span></span></div>
           <% } %>
-          <button class="btn-dark btn-lg w-full whitespace-normal text-center leading-tight h-auto min-h-[56px] py-3 disabled:opacity-50 disabled:cursor-not-allowed" data-bukti-submit disabled title="Unggah bukti pembayaran terlebih dahulu"><%- icon('check_circle') %> Konfirmasi Pembayaran <%= denda ? 'Denda' : 'Sewa' %></button>
+          <button class="btn-dark btn-lg w-full whitespace-normal text-center leading-tight h-auto min-h-[56px] py-3"><%- icon('check_circle') %> Konfirmasi Pembayaran <%= denda ? 'Denda' : 'Sewa' %></button>
         </section>
       </form>
       <% if (hitungMundur) { %>
@@ -248,7 +247,7 @@ const qrBits = (seed) => {
       <section class="card p-5 md:p-6 flex flex-col gap-4">
         <div class="flex flex-col gap-2.5 pt-1">
           <p class="text-title-md font-bold">Rincian Invoice</p>
-          <div class="kv"><span>Biaya sewa unit (<%= durasi(jmlJam) %>)<span class="block text-[11px] text-gray-400"><%= nama_kendaraan(r) %> @ <%= rupiah(r.hargaSewa_perJam) %>/jam</span></span><span><%= rupiah(r.biaya_sewa) %></span></div>
+          <div class="kv"><span>Biaya sewa unit (<%= durasi(jmlJam) %>)<span class="block text-[11px] text-gray-400"><%= nama_kendaraan(r) %></span></span><span><%= rupiah(r.biaya_sewa) %></span></div>
           <div class="kv"><span>Biaya layanan pembayaran</span><span class="!text-secondary text-label-sm uppercase">Gratis</span></div>
           <div class="flex justify-between items-center bg-surface-container-low p-4 rounded-xl mt-1">
             <span><span class="block text-title-md font-bold"><%- denda ? 'Tagihan Denda' : 'Total Pembayaran' %></span><span class="block text-[11px] text-on-surface-variant"><%- denda ? 'Denda keterlambatan / kerusakan' : 'Biaya sewa unit' %></span></span>
