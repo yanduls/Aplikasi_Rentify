@@ -112,6 +112,8 @@ class KatalogController extends Controller {
       durasi: adaJam ? b.jam + ' Jam (' + durasi(b.jam) + ')' : '—',
       rincian,
       subtotal: b.subtotal !== undefined ? rupiah(b.subtotal) : '—',
+      diskon: b.diskon ? '-' + rupiah(b.diskon) : null,
+      diskon_label: b.diskon ? 'Diskon Long-Trip (' + b.diskon_persen + '%)' : null,
       biaya_sewa: b.biaya_sewa !== undefined ? rupiah(b.biaya_sewa) : '—',
       total: b.total !== undefined ? rupiah(b.total) : '—',
     });

@@ -81,7 +81,7 @@ UPDATE kendaraan SET lokasi_lat = -6.2297465, lokasi_lng = 106.8295210, lokasi_d
 UPDATE kendaraan SET lokasi_lat = -6.5971469, lokasi_lng = 106.8060388, lokasi_diperbarui = NOW() - INTERVAL 3 HOUR   WHERE id_kendaraan = 2;
 
 -- ---------------------------------------------------------------- Reservasi
--- Biaya sewa = paket 24 jam (8 x tarif per jam) per hari penuh + sisa jam (maks. 1 paket).
+-- Biaya sewa = paket 24 jam (8 x tarif per jam) per hari penuh + sisa jam (maks. 1 paket); diskon 10% untuk sewa >= 72 jam.
 INSERT INTO reservasi (id_reservasi, kode_reservasi, id_user, id_kendaraan, tanggal_mulai, tanggal_selesai, batas_pembayaran, durasi_hari, status_reservasi, biaya_sewa) VALUES
 -- R1 Budi · Innova · sedang berjalan, jatuh tempo kembali jam ini (contoh inspeksi pengembalian)
 (1,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 4 DAY,  '%Y%m%d'), '-8891'), 1, 1,  @h - INTERVAL 57 HOUR, @h, @h - INTERVAL 81 HOUR, 3, 'berjalan',            2040000),
@@ -90,7 +90,7 @@ INSERT INTO reservasi (id_reservasi, kode_reservasi, id_user, id_kendaraan, tang
 -- R3 Dimas · Xpander · selesai, ada denda kerusakan, tagihan denda menunggu pembayaran
 (3,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 5 DAY,  '%Y%m%d'), '-1102'), 3, 6,  @h - INTERVAL 72 HOUR, @h - INTERVAL 24 HOUR, @h - INTERVAL 119 HOUR, 2, 'selesai',             960000),
 -- R4 Jessica · Stargazer · selesai
-(4,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 12 DAY, '%Y%m%d'), '-7741'), 4, 8,  @h - INTERVAL 10 DAY,  @h - INTERVAL 7 DAY, @h - INTERVAL 287 HOUR, 3, 'selesai',            1320000),
+(4,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 12 DAY, '%Y%m%d'), '-7741'), 4, 8,  @h - INTERVAL 10 DAY,  @h - INTERVAL 7 DAY, @h - INTERVAL 287 HOUR, 3, 'selesai',            1188000),
 -- R5 Hendra · Avanza · selesai
 (5,  CONCAT('RN-', DATE_FORMAT(@h - INTERVAL 9 DAY,  '%Y%m%d'), '-9923'), 5, 7,  @h - INTERVAL 8 DAY,   @h - INTERVAL 7 DAY, @h - INTERVAL 215 HOUR, 1, 'selesai',             376000),
 -- R6 Budi · PCX · menunggu pembayaran (hitung mundur 45 menit)
@@ -113,7 +113,7 @@ INSERT INTO pembayaran (id_reservasi, status_pembayaran, jumlah_pembayaran, tgl_
 (1, 'terverifikasi',       2040000, @h - INTERVAL 82 HOUR,     'virtual_account', NULL,                              'sewa_deposit', 1),
 (2, 'terverifikasi',       750000, @h - INTERVAL 48 HOUR,     'qris', 'uploads/pembayaran/bukti-2.png', 'sewa_deposit', 1),
 (3, 'terverifikasi',       960000, @h - INTERVAL 120 HOUR,    'qris',            NULL,                              'sewa_deposit', 2),
-(4, 'terverifikasi',       1320000, @h - INTERVAL 288 HOUR,    'virtual_account', NULL,                              'sewa_deposit', 1),
+(4, 'terverifikasi',       1188000, @h - INTERVAL 288 HOUR,    'virtual_account', NULL,                              'sewa_deposit', 1),
 (5, 'terverifikasi',        376000, @h - INTERVAL 216 HOUR,    'virtual_account',           NULL,                              'sewa_deposit', 2),
 (6, 'menunggu_pembayaran',  200000, NULL,                      NULL,              NULL,                              'sewa_deposit', NULL),
 (7, 'menunggu_verifikasi', 1760000, NOW() - INTERVAL 20 MINUTE,'qris', 'uploads/pembayaran/bukti-7.png', 'sewa_deposit', NULL),
@@ -131,7 +131,7 @@ INSERT INTO transaksi (id_reservasi, tgl_pengambilan, tgl_pengembalian, odometer
 (1,  @h - INTERVAL 57 HOUR + INTERVAL 10 MINUTE, NULL, 24150, NULL, 100, NULL, NULL, 0, 0, 0, 0, 1),
 (2,  @h - INTERVAL 24 HOUR + INTERVAL 5 MINUTE,  NULL, 18320, NULL, 100, NULL, NULL, 0, 0, 0, 0, 2),
 (3,  @h - INTERVAL 72 HOUR,  @h - INTERVAL 24 HOUR + INTERVAL 20 MINUTE, 30100, 30540, 100, 100, 'rusak_ringan', 0, 250000, 0, 1210000, 1),
-(4,  @h - INTERVAL 10 DAY,   @h - INTERVAL 7 DAY - INTERVAL 15 MINUTE,  12880, 13410, 100, 100, 'baik',         0,      0, 0, 1320000, 1),
+(4,  @h - INTERVAL 10 DAY,   @h - INTERVAL 7 DAY - INTERVAL 15 MINUTE,  12880, 13410, 100, 100, 'baik',         0,      0, 0, 1188000, 1),
 (5,  @h - INTERVAL 8 DAY,    @h - INTERVAL 7 DAY + INTERVAL 30 MINUTE,  40210, 40395, 100, 100, 'baik',         0,      0, 0,  376000, 2),
 (11, @h - INTERVAL 30 DAY,   @h - INTERVAL 29 DAY + INTERVAL 3 HOUR,    20550, 20830, 100, NULL, 'baik',    135000,      0,      0, 495000, 1),
 (12, @h - INTERVAL 14 DAY,   @h - INTERVAL 13 DAY + INTERVAL 30 MINUTE,  8800,  9120, 100, NULL, 'rusak_berat',  0, 800000,      0, 1120000, 2);

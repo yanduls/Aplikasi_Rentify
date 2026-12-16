@@ -25,7 +25,8 @@ const SELECT = `SELECT r.*, v.merek, v.model, v.plat_nomor, v.tahun, v.foto_kend
  * Hitung biaya sewa:
  *  - total jam dibulatkan ke atas,
  *  - setiap 24 jam penuh memakai tarif paket harian (8 x tarif per jam),
- *  - sisa jam x tarif per jam, maksimal satu tarif paket harian.
+ *  - sisa jam x tarif per jam, maksimal satu tarif paket harian,
+ *  - diskon long-trip untuk sewa >= 72 jam.
  */
 function hitungBiayaSewa(kendaraan, mulai, selesai) {
   const tMulai = strtotime(mulai);
@@ -55,7 +56,12 @@ function hitungBiayaSewa(kendaraan, mulai, selesai) {
   const sisa = jam % 24;
   const biayaHari = hari * paket;
   const biayaSisa = Math.min(sisa * tarif, paket);
-  const biaya = biayaHari + biayaSisa;
+  const subtotal = biayaHari + biayaSisa;
+
+  const aturanDiskon = config('aturan.diskon_long_trip', { min_jam: 72, persen: 10 });
+  const diskonPersen = jam >= intval(aturanDiskon.min_jam) ? intval(aturanDiskon.persen) : 0;
+  const diskon = Math.round(subtotal * diskonPersen / 100);
+  const biaya = subtotal - diskon;
 
   return {
     ...out,
@@ -68,7 +74,9 @@ function hitungBiayaSewa(kendaraan, mulai, selesai) {
     sisa_jam: sisa,
     biaya_hari: biayaHari,
     biaya_sisa: biayaSisa,
-    subtotal: biaya,
+    subtotal,
+    diskon_persen: diskonPersen,
+    diskon,
     biaya_sewa: biaya,
     total: biaya,
   };

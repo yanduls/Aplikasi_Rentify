@@ -82,7 +82,7 @@ Ada beberapa perbedaan kecil di antara kedua diagram. Keputusan yang diambil di 
 | `tgl_mulai/tgl_selesai : date` (Class) vs `tanggal_mulai/tanggal_selesai` (ERD) | Mengikuti nama ERD; tipe dibuat **DATETIME** karena sewa dihitung per jam |
 | Transaksi di Class Diagram tidak punya atribut `total_bayar` (hanya method) | Kolom `total_bayar` dari ERD disimpan = biaya sewa + seluruh denda |
 | `rekening_deposit` hanya satu kolom, sementara desain meminta bank, nomor, dan nama pemilik | Disimpan dalam satu kolom dengan format `BANK - NOMOR - NAMA` |
-| Tidak ada tabel promo/diskon | `hitungBiayaSewa()` menghitung tarif berdasarkan paket harian dan sisa jam |
+| Tidak ada tabel promo/diskon | `hitungBiayaSewa()` menghitung paket harian, sisa jam, dan diskon long-trip dari konfigurasi; `biaya_sewa` menyimpan nilai bersih |
 | Tidak ada tabel token reset sandi | Tautan reset ditandatangani HMAC (tidak perlu tabel tambahan) dan otomatis tidak berlaku setelah sandi diganti |
 
 Nilai enum yang dipakai:

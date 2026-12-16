@@ -53,8 +53,9 @@ app.use(session({
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '1mb' }));
 
-// Unggahan (multipart/form-data). Ukuran diperiksa ulang di Upload.store agar pesannya ramah.
-const terimaBerkas = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024, files: 5 } }).any();
+// Multer menolak saat batas tercapai; izinkan berkas yang tepat sebesar max_bytes.
+const batasUnggah = Number(config('upload.max_bytes', 5242880));
+const terimaBerkas = multer({ storage: multer.memoryStorage(), limits: { fileSize: batasUnggah + 1, files: 5 } }).any();
 app.use((req, res, next) => {
   terimaBerkas(req, res, (err) => {
     if (err) req.uploadError = err;

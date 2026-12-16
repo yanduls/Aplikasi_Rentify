@@ -55,8 +55,12 @@ function store(field, folder, isPrivate = true, imagesOnly = false) {
   const mime = mimeDari(f.buffer);
   const allowed = { ...TYPES };
   if (imagesOnly) delete allowed['application/pdf'];
-  if (!allowed[mime]) {
-    return [null, imagesOnly ? 'Format gambar harus JPG, PNG, atau WEBP.' : 'Format berkas harus JPG, PNG, WEBP, atau PDF.'];
+  const pesanFormat = imagesOnly ? 'Format gambar harus JPG, PNG, atau WEBP.' : 'Format berkas harus JPG, PNG, WEBP, atau PDF.';
+  // Ekstensi nama berkas juga harus sesuai (menolak .sql, .docx, .exe, .md, dll.).
+  const ext = path.extname(String(f.originalname || '')).slice(1).toLowerCase();
+  const extOk = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
+  if (!allowed[mime] || extOk[ext] !== mime) {
+    return [null, pesanFormat];
   }
   const rel = 'uploads/' + folder.replace(/^\/+|\/+$/g, '') + '/' + crypto.randomBytes(12).toString('hex') + '.' + allowed[mime];
   const abs = path.join(BASE_PATH, isPrivate ? 'storage' : 'public', rel);

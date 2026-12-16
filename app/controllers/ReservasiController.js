@@ -115,9 +115,13 @@ class ReservasiController extends Controller {
     }
     const metode = String(input('metode', ''));
     const back = { kode: r.kode_reservasi, metode, bank: input('bank') };
+    if (!Upload.ada('bukti_pembayaran') && !this.req.uploadError) {
+      flash('error', 'Unggah bukti pembayaran terlebih dahulu sebelum konfirmasi.');
+      redirect('reservasi/detail', back);
+    }
     const [bukti, err] = Upload.store('bukti_pembayaran', 'pembayaran', true, false);
-    if (err) {
-      flash('error', err);
+    if (err || !bukti) {
+      flash('error', err || 'Unggah bukti pembayaran terlebih dahulu sebelum konfirmasi.');
       redirect('reservasi/detail', back);
     }
     try {

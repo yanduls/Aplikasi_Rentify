@@ -15,10 +15,10 @@ const jenisSim = models.User.JENIS_SIM.includes(jenisLama) ? jenisLama : 'A';
     <p class="text-body-md text-gray-400 mt-1">Lengkapi data satu kali untuk kemudahan sewa armada kapan saja tanpa antre verifikasi manual di gerai.</p>
   </div>
 
-  <div class="card p-3 md:p-4 mb-6 sticky top-2 z-30" data-stepper>
-    <div class="grid grid-cols-3 gap-2 md:gap-4">
+  <div class="card p-3 md:p-4 mb-6 sticky top-2 z-30 max-w-2xl mx-auto w-full" data-stepper>
+    <div class="grid grid-cols-2 gap-2 md:gap-4">
       <% [['akun', 'Data Akun & Kontak'], ['identitas', 'Identitas & Lisensi SIM']].forEach(([id, lb], i) => { %>
-        <a href="#<%- id %>" class="flex items-center gap-2 p-2 rounded-lg transition-all<%= i === 0 ? ' bg-blue-50' : '' %>" data-step="<%- id %>">
+        <a href="#<%- id %>" class="flex items-center justify-center gap-2 p-2 rounded-lg transition-all<%= i === 0 ? ' bg-blue-50' : '' %>" data-step="<%- id %>">
           <span class="step-dot <%= i === 0 ? 'bg-primary-container text-white shadow-sm' : 'bg-gray-100 text-gray-400' %>"><%= i + 1 %></span>
           <span class="min-w-0 hidden sm:block"><span class="block text-label-sm font-semibold uppercase tracking-wider <%= i === 0 ? 'text-primary' : 'text-gray-400' %>">Tahap <%= i + 1 %></span><span class="block text-body-sm font-semibold truncate <%= i === 0 ? '' : 'text-gray-400' %>"><%- lb %></span></span>
         </a>
@@ -84,7 +84,7 @@ const jenisSim = models.User.JENIS_SIM.includes(jenisLama) ? jenisLama : 'A';
     <section class="card p-5 md:p-6 flex flex-col gap-4">
       <label class="flex items-start gap-3 cursor-pointer">
         <input type="checkbox" name="setuju" value="1" class="mt-1 w-4 h-4 accent-primary-container" required<%- old('setuju') === '1' ? ' checked' : '' %>>
-        <span class="text-body-sm">Saya mengonfirmasi data yang dimasukkan valid dan asli. Saya menyetujui <a href="<%- url('bantuan') %>#sim" target="_blank" class="text-primary font-semibold hover:underline">Syarat &amp; Ketentuan Sewa</a> serta kebijakan perlindungan data Rentify.</span>
+        <span class="text-body-sm">Saya mengonfirmasi data yang dimasukkan valid dan asli. Saya menyetujui <a href="<%- url('bantuan') %>#sim" target="_blank" class="text-primary font-semibold hover:underline">Syarat &amp; Ketentuan Sewa</a>, <a href="<%- url('bantuan') %>#peraturan" target="_blank" class="text-primary font-semibold hover:underline">Peraturan Sewa</a>, serta kebijakan perlindungan data Rentify.</span>
       </label>
       <%- field_error(errors, 'setuju') %>
       <div class="flex flex-col md:flex-row items-center justify-between gap-4 pt-1">

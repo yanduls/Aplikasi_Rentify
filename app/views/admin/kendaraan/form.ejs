@@ -13,7 +13,6 @@ const inp = (name, label, type = 'text', extra = '', hint = '') => {
   <div>
     <a href="<%- url('admin/kendaraan') %>" class="text-label-sm text-primary hover:underline flex items-center gap-1 mb-1"><%- icon('arrow_back', 'text-[16px]') %> Manajemen Armada</a>
     <h1 class="text-headline-lg-mobile md:text-headline-lg font-bold tracking-tight"><%- v ? 'Ubah ' + e(nama_kendaraan(v)) : 'Tambah Kendaraan' %></h1>
-    <p class="text-body-sm text-on-surface-variant"><%- v ? 'Kendaraan.ubahKendaraan()' : 'Kendaraan.tambahKendaraan()' %> — semua kolom mengikuti entitas Kendaraan pada ERD.</p>
   </div>
   <form method="post" action="<%- url('admin/kendaraan/simpan') %>" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     <%- csrf_field() %>
